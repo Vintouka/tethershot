@@ -48,14 +48,14 @@ func _style_aim_line():
 	var gap := maxi(1, int(aim_gap))
 
 	var img := Image.create(dash + gap, 1, false, Image.FORMAT_RGBA8)
-	img.fill(Color(1, 1, 1, 0))               # transparent gap
+	img.fill(Color(1, 1, 1, 0))
 	for x in dash:
-		img.set_pixel(x, 0, Color.WHITE)      # solid dash
+		img.set_pixel(x, 0, Color.WHITE)
 
 	aim_line.texture = ImageTexture.create_from_image(img)
 	aim_line.texture_mode = Line2D.LINE_TEXTURE_TILE
 	aim_line.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	aim_line.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # crisp dash edges
+	aim_line.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST 
 	aim_line.width = 2.0
 	aim_line.default_color = Color(1, 1, 1, aim_alpha)
 

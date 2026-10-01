@@ -8,8 +8,8 @@ enum PatternType { HORIZONTAL, VERTICAL, BOX }
 @export var auto_fix := true     # Fix automatically as you paint
 
 @export_group("Darkness Gradient Settings")
-@export var max_depth := 3       # Depth at which tiles reach maximum darkness
-@export var darkest := 0.15      # Brightness at max depth (1.0 = no darkening, 0.0 = pitch black)
+@export var max_depth := 6       # Depth at which tiles reach maximum darkness
+@export var darkest := 0.35      # Brightness at max depth (1.0 = no darkening, 0.0 = pitch black)
 
 @export var fix_now := false:
 	set(value):
@@ -21,21 +21,21 @@ enum PatternType { HORIZONTAL, VERTICAL, BOX }
 var _is_fixing := false
 var depth := {}                  # Dictionary[Vector2i, int] storing distance from edge
 
-# Registered tile patterns on your atlas
+# Registered tile patterns on your atlas (for Source 0)
 const PATTERNS = [
-	# 4x4 Square Pattern: (2, 1) to (5, 4) — Fixed deterministic random fill
+	# 4x4 Square Pattern: (2, 2) to (5, 5) — Fixed deterministic random fill
 	{ "start": Vector2i(2, 2), "size": Vector2i(4, 4), "type": PatternType.BOX },
 	
-	# Horizontal Row 0: (2, 0) to (5, 0) — Segment-relative alignment
+	# Horizontal Row 1: (2, 1)
 	{ "start": Vector2i(2, 1), "length": 4, "type": PatternType.HORIZONTAL },
 	
-	# Horizontal Row 5: (2, 5) to (5, 5) — Segment-relative alignment
+	# Horizontal Row 6: (2, 6)
 	{ "start": Vector2i(2, 6), "length": 4, "type": PatternType.HORIZONTAL },
 	
-	# Vertical Column 1: (1, 1) to (1, 4) — Segment-relative alignment
+	# Vertical Column 1: (1, 2)
 	{ "start": Vector2i(1, 2), "length": 4, "type": PatternType.VERTICAL },
 	
-	# Vertical Column 6: (6, 1) to (6, 4) — Segment-relative alignment
+	# Vertical Column 6: (6, 2)
 	{ "start": Vector2i(6, 2), "length": 4, "type": PatternType.VERTICAL },
 ]
 
@@ -91,7 +91,6 @@ func _get_correct_atlas_coords(cell: Vector2i, atlas_coords: Vector2i) -> Vector
 			continue
 
 		if p.type == PatternType.BOX:
-			# Hashes (cell_x, cell_y, random_seed) so tile selection is random but 100% deterministic
 			var total_tiles = p.size.x * p.size.y
 			var cell_hash = posmod(hash(Vector3i(cell.x, cell.y, random_seed)), total_tiles)
 			var col = cell_hash % p.size.x
@@ -134,38 +133,60 @@ func _fix() -> void:
 
 	_is_fixing = false
 	
-	# Recalculate tile depths and refresh modulations
+	# Recalculate darkness gradient after auto-fix completes
 	recompute_depths()
 
 
-# --- TILEMAP DATA RUNTIME MODULATION ---
+# --- SOLIDITY DEFINITION & DARKNESS GRADIENT ---
+
+## Checks if a cell at cell_coords counts as a solid darkening tile
+func _is_solid_tile(cell_coords: Vector2i) -> bool:
+	var s_id := get_cell_source_id(cell_coords)
+	if s_id == -1:
+		return false
+		
+	# Source ID 1: All 16 tiles in this 4x4 are treated as solid
+	if s_id == 1:
+		return true
+		
+	# Source ID 0: All tiles EXCEPT the 4x4 grid at atlas coords (2, 2) are solid
+	if s_id == 0:
+		var atlas_coords := get_cell_atlas_coords(cell_coords)
+		var is_4x4_box := (
+			atlas_coords.x >= 2 and atlas_coords.x < 6 and
+			atlas_coords.y >= 2 and atlas_coords.y < 6
+		)
+		return not is_4x4_box
+		
+	return false
+
 
 func recompute_depths() -> void:
 	depth.clear()
 	var queue: Array[Vector2i] = []
 
-	# 1. Edge tiles: solid tiles adjacent to empty air or different tile types get depth 0
+	# 1. Edge tiles: solid tiles adjacent to any non-solid tile (or air) get depth 0
 	for c in get_used_cells():
-		if get_cell_source_id(c) != source_id:
+		if not _is_solid_tile(c):
 			continue
 			
 		for n in get_surrounding_cells(c):
-			if get_cell_source_id(n) != source_id:
+			if not _is_solid_tile(n):
 				depth[c] = 0
 				queue.append(c)
 				break
 
-	# 2. Breadth-First Search (BFS) inward from edges
+	# 2. Multi-source BFS inward from the edges
 	var i := 0
 	while i < queue.size():
 		var c := queue[i]
 		i += 1
 		for n in get_surrounding_cells(c):
-			if get_cell_source_id(n) == source_id and not depth.has(n):
+			if _is_solid_tile(n) and not depth.has(n):
 				depth[n] = depth[c] + 1
 				queue.append(n)
 
-	# 3. Notify Godot to execute runtime modulation queries
+	# 3. Request runtime tile modulation update from TileMapLayer
 	notify_runtime_tile_data_update()
 
 

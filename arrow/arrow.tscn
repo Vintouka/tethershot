@@ -1,6 +1,14 @@
 [gd_scene format=3 uid="uid://bggilxylc1eqw"]
 
 [ext_resource type="Script" uid="uid://dsf2r3fhw16y" path="res://arrow.gd" id="1_jp72l"]
+[ext_resource type="Texture2D" uid="uid://bnjp5nngjtq6r" path="res://image_assets/ARROW.png" id="2_tt7w7"]
 
 [node name="Arrow" type="Node2D" unique_id=271648072]
 script = ExtResource("1_jp72l")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1603660647]
+texture_filter = 1
+position = Vector2(-28, -7.1054274e-14)
+rotation = 1.5707964
+scale = Vector2(0.7, 0.7)
+texture = ExtResource("2_tt7w7")

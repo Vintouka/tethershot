@@ -34,6 +34,9 @@ func _find_bounds():
 		return
 
 	var rect := layer.get_used_rect()
+	if rect.size == Vector2i.ZERO:
+		push_warning("Camera: CameraBounds layer is empty, so no limits are applied")
+		return
 	var tile := Vector2(layer.tile_set.tile_size)
 	var top_left := layer.to_global(Vector2(rect.position) * tile)
 	var bottom_right := layer.to_global(Vector2(rect.end) * tile)

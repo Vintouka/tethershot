@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://6yweh4x4e133"
-path="res://.godot/imported/TileSetFx4F.png-f7d398034ca6ef5a9f22703a7566b806.ctex"
+uid="uid://ddmlochmqi6u5"
+path="res://.godot/imported/ARROWROPE.png-effb4bf519c80c0790dda02a569d0973.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://images/TileSetFx4F.png"
-dest_files=["res://.godot/imported/TileSetFx4F.png-f7d398034ca6ef5a9f22703a7566b806.ctex"]
+source_file="res://image_assets/ARROWROPE.png"
+dest_files=["res://.godot/imported/ARROWROPE.png-effb4bf519c80c0790dda02a569d0973.ctex"]
 
 [params]
 

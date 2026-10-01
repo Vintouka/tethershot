@@ -8,9 +8,6 @@ extends Node2D
 @export var stick_to_target := true    # ride along with whatever it hits
 @export_flags_2d_physics var hit_mask := 1   # which physics layers stop the arrow
 
-@export var length := 28.0
-@export var color := Color.WHITE
-
 var velocity := Vector2.ZERO
 var shooter: CollisionObject2D = null  # the shooter is ignored, so it can't hit itself
 var _age := 0.0
@@ -63,10 +60,3 @@ func _stick(result: Dictionary):
 	# Anything with this function gets told it was hit
 	if target.has_method("hit_by_projectile"):
 		target.hit_by_projectile(self)
-
-
-# Placeholder art: the tip is at the node's origin and the shaft trails behind it.
-# Delete this and add a Sprite2D if you like.
-func _draw():
-	draw_line(Vector2(-length, 0), Vector2.ZERO, color, 2.0)
-	draw_colored_polygon(PackedVector2Array([Vector2.ZERO, Vector2(-6, -3), Vector2(-6, 3)]), color)

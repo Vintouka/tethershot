@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://citpyrhkso1qa"
-path="res://.godot/imported/TileSetInner.png-a7f379b29a3c4e2c486711732c8faba3.ctex"
+uid="uid://bnjp5nngjtq6r"
+path="res://.godot/imported/ARROW.png-007fc62ec332de90ea4019cd2ad1007c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://images/TileSetInner.png"
-dest_files=["res://.godot/imported/TileSetInner.png-a7f379b29a3c4e2c486711732c8faba3.ctex"]
+source_file="res://image_assets/ARROW.png"
+dest_files=["res://.godot/imported/ARROW.png-007fc62ec332de90ea4019cd2ad1007c.ctex"]
 
 [params]
 
