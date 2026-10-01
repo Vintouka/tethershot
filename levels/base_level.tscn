@@ -3,7 +3,28 @@
 [ext_resource type="PackedScene" uid="uid://ciwgpr4i7qoi2" path="res://player.tscn" id="1_ew5uy"]
 [ext_resource type="TileSet" uid="uid://c3lvsbqj2pey1" path="res://tilesets/world_tileset.tres" id="2_ew5uy"]
 [ext_resource type="Script" uid="uid://crvh1qjkyqunq" path="res://levels/background.gd" id="3_63c5o"]
+[ext_resource type="Shader" uid="uid://4sat1q1byccl" path="res://levels/solid_wall.gdshader" id="3_p5284"]
 [ext_resource type="Script" uid="uid://bplfbt6rgn558" path="res://levels/terrain.gd" id="3_satuh"]
+
+[sub_resource type="Image" id="Image_p5284"]
+data = {
+"data": PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
+"format": "Red8",
+"height": 2,
+"mipmaps": false,
+"width": 30
+}
+
+[sub_resource type="ImageTexture" id="ImageTexture_46036"]
+image = SubResource("Image_p5284")
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_6sj1v"]
+shader = ExtResource("3_p5284")
+shader_parameter/grid_tex = SubResource("ImageTexture_46036")
+shader_parameter/map_size = Vector2(30, 2)
+shader_parameter/rect_origin = Vector2(50, 71)
+shader_parameter/tile_size = Vector2(32, 32)
+shader_parameter/max_distance = 4.0
 
 [node name="BaseLevel" type="Node2D" unique_id=1459637001]
 
@@ -11,10 +32,11 @@
 tile_set = ExtResource("2_ew5uy")
 script = ExtResource("3_63c5o")
 
-[node name="Terrain" type="TileMapLayer" parent="." unique_id=1450777817]
-tile_map_data = PackedByteArray("AAAyAEgAAgAAAAEAAAAzAEgAAgAAAAEAAAA0AEgAAgAAAAEAAAA1AEgAAgAAAAEAAAA2AEgAAgAAAAEAAAA3AEgAAgAAAAEAAAA4AEgAAgAAAAEAAAA5AEgAAgAAAAEAAAA6AEgAAgAAAAEAAAA7AEgAAgAAAAEAAAA8AEgAAgAAAAEAAAA9AEcAAgAAAAEAAAA+AEcAAgAAAAEAAAA/AEcAAgAAAAEAAABAAEcAAgAAAAEAAABBAEcAAgAAAAEAAABCAEcAAgAAAAEAAABDAEcAAgAAAAEAAABEAEcAAgAAAAEAAABFAEcAAgAAAAEAAABGAEcAAgAAAAEAAABHAEcAAgAAAAEAAABIAEcAAgAAAAEAAABJAEcAAgAAAAEAAABKAEcAAgAAAAEAAABLAEcAAgAAAAEAAABMAEcAAgAAAAEAAABNAEcAAgAAAAEAAABOAEcAAgAAAAEAAABPAEcAAgAAAAEAAAABAAEAAAACAAYAAAA=")
+[node name="Terrain" type="TileMapLayer" parent="." unique_id=1450777817 groups=["level_bounds"]]
+material = SubResource("ShaderMaterial_6sj1v")
+tile_map_data = PackedByteArray("AAAyAEgAAgAAAAEAAAAzAEgAAgAAAAEAAAA0AEgAAgAAAAEAAAA1AEgAAgAAAAEAAAA2AEgAAgAAAAEAAAA3AEgAAgAAAAEAAAA4AEgAAgAAAAEAAAA5AEgAAgAAAAEAAAA6AEgAAgAAAAEAAAA7AEgAAgAAAAEAAAA8AEgAAgAAAAEAAAA9AEcAAgAAAAEAAAA+AEcAAgAAAAEAAAA/AEcAAgAAAAEAAABAAEcAAgAAAAEAAABBAEcAAgAAAAEAAABCAEcAAgAAAAEAAABDAEcAAgAAAAEAAABEAEcAAgAAAAEAAABFAEcAAgAAAAEAAABGAEcAAgAAAAEAAABHAEcAAgAAAAEAAABIAEcAAgAAAAEAAABJAEcAAgAAAAEAAABKAEcAAgAAAAEAAABLAEcAAgAAAAEAAABMAEcAAgAAAAEAAABNAEcAAgAAAAEAAABOAEcAAgAAAAEAAABPAEcAAgAAAAEAAAA=")
 tile_set = ExtResource("2_ew5uy")
 script = ExtResource("3_satuh")
 
 [node name="Player" parent="." unique_id=448157502 instance=ExtResource("1_ew5uy")]
-position = Vector2(344, 362)
+position = Vector2(640, 360)

@@ -7,6 +7,10 @@ enum PatternType { HORIZONTAL, VERTICAL, BOX }
 @export var random_seed := 1337   # Seed for fixed pseudo-randomization of BOX tiles
 @export var auto_fix := true     # Fix automatically as you paint
 
+@export_group("Darkness Gradient Settings")
+@export var max_depth := 3       # Depth at which tiles reach maximum darkness
+@export var darkest := 0.15      # Brightness at max depth (1.0 = no darkening, 0.0 = pitch black)
+
 @export var fix_now := false:
 	set(value):
 		fix_now = false
@@ -15,6 +19,7 @@ enum PatternType { HORIZONTAL, VERTICAL, BOX }
 		call_deferred(&"notify_property_list_changed")
 
 var _is_fixing := false
+var depth := {}                  # Dictionary[Vector2i, int] storing distance from edge
 
 # Registered tile patterns on your atlas
 const PATTERNS = [
@@ -33,6 +38,10 @@ const PATTERNS = [
 	# Vertical Column 6: (6, 1) to (6, 4) — Segment-relative alignment
 	{ "start": Vector2i(6, 2), "length": 4, "type": PatternType.VERTICAL },
 ]
+
+
+func _ready() -> void:
+	recompute_depths()
 
 
 func _enter_tree() -> void:
@@ -106,7 +115,7 @@ func _get_correct_atlas_coords(cell: Vector2i, atlas_coords: Vector2i) -> Vector
 	return atlas_coords
 
 
-func _fix():
+func _fix() -> void:
 	if _is_fixing:
 		return
 	_is_fixing = true
@@ -124,3 +133,47 @@ func _fix():
 			set_cell(cell, source_id, correct_coords)
 
 	_is_fixing = false
+	
+	# Recalculate tile depths and refresh modulations
+	recompute_depths()
+
+
+# --- TILEMAP DATA RUNTIME MODULATION ---
+
+func recompute_depths() -> void:
+	depth.clear()
+	var queue: Array[Vector2i] = []
+
+	# 1. Edge tiles: solid tiles adjacent to empty air or different tile types get depth 0
+	for c in get_used_cells():
+		if get_cell_source_id(c) != source_id:
+			continue
+			
+		for n in get_surrounding_cells(c):
+			if get_cell_source_id(n) != source_id:
+				depth[c] = 0
+				queue.append(c)
+				break
+
+	# 2. Breadth-First Search (BFS) inward from edges
+	var i := 0
+	while i < queue.size():
+		var c := queue[i]
+		i += 1
+		for n in get_surrounding_cells(c):
+			if get_cell_source_id(n) == source_id and not depth.has(n):
+				depth[n] = depth[c] + 1
+				queue.append(n)
+
+	# 3. Notify Godot to execute runtime modulation queries
+	notify_runtime_tile_data_update()
+
+
+func _use_tile_data_runtime_update(coords: Vector2i) -> bool:
+	return depth.has(coords)
+
+
+func _tile_data_runtime_update(coords: Vector2i, tile_data: TileData) -> void:
+	var t := clampf(depth[coords] / float(max_depth), 0.0, 1.0)
+	var b := lerpf(1.0, darkest, t)
+	tile_data.modulate = Color(b, b, b)

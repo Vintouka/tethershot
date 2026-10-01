@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://bggilxylc1eqw"]
+
+[ext_resource type="Script" uid="uid://dsf2r3fhw16y" path="res://arrow.gd" id="1_jp72l"]
+
+[node name="Arrow" type="Node2D" unique_id=271648072]
+script = ExtResource("1_jp72l")
