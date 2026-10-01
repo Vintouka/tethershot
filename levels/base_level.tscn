@@ -40,7 +40,7 @@ shader_parameter/max_distance = 4.0
 [node name="BaseLevel" type="Node2D" unique_id=1459637001]
 
 [node name="CameraBounds" type="TileMapLayer" parent="." unique_id=1178630818 groups=["level_bounds"]]
-modulate = Color(1, 1, 1, 0.15686275)
+modulate = Color(1, 1, 1, 0.29803923)
 tile_set = SubResource("TileSet_p5284")
 script = ExtResource("2_maq6b")
 
