@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://citpyrhkso1qa" path="res://image_assets/TileSetInner.png" id="2_cu3vi"]
 [ext_resource type="Texture2D" uid="uid://6yweh4x4e133" path="res://image_assets/TileSetFx4F.png" id="2_jai5e"]
+[ext_resource type="Texture2D" uid="uid://dtnjpqj0q5o66" path="res://image_assets/BRIDGEPLAT.png" id="3_cu3vi"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_cu3vi"]
 texture = ExtResource("2_jai5e")
@@ -115,9 +116,35 @@ texture_region_size = Vector2i(32, 32)
 3:3/0 = 0
 3:3/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
 
+[sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_1rkls"]
+texture = ExtResource("3_cu3vi")
+texture_region_size = Vector2i(32, 32)
+0:0/0 = 0
+0:0/0/terrain_set = 0
+0:0/0/terrain = 0
+0:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+0:0/0/physics_layer_0/polygon_0/one_way = true
+0:0/0/terrains_peering_bit/right_side = 0
+1:0/0 = 0
+1:0/0/terrain_set = 0
+1:0/0/terrain = 0
+1:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+1:0/0/physics_layer_0/polygon_0/one_way = true
+1:0/0/terrains_peering_bit/right_side = 0
+1:0/0/terrains_peering_bit/left_side = 0
+2:0/0 = 0
+2:0/0/terrain_set = 0
+2:0/0/terrain = 0
+2:0/0/physics_layer_0/polygon_0/points = PackedVector2Array(-16, -16, 16, -16, 16, 16, -16, 16)
+2:0/0/physics_layer_0/polygon_0/one_way = true
+2:0/0/terrains_peering_bit/left_side = 0
+
 [resource]
 tile_size = Vector2i(32, 32)
 physics_layer_0/collision_layer = 1
-terrain_set_0/mode = 0
+terrain_set_0/mode = 2
+terrain_set_0/terrain_0/name = "Platform"
+terrain_set_0/terrain_0/color = Color(0.5, 0.34375, 0.25, 1)
 sources/0 = SubResource("TileSetAtlasSource_cu3vi")
 sources/1 = SubResource("TileSetAtlasSource_feib8")
+sources/2 = SubResource("TileSetAtlasSource_1rkls")
