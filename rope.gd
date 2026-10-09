@@ -11,7 +11,8 @@ extends Node2D
 ## the rope is tied to that body, at that node's position.
 ##
 ## The rope only pulls when it's taut, so it can go slack and sag.
-## If it stays stretched too far for too long it snaps (see "Snapping").
+## It can only be snapped by a moving fixed object (e.g. a platform on a track) that
+## drags the ends too far apart. Players and crates can never break it.
 
 signal snapped
 
@@ -57,7 +58,7 @@ signal snapped
 
 @export_group("Snapping")
 @export var breakable := true
-## Snaps if the ends are stretched more than this beyond the rope length...
+## Snaps if a MOVING fixed object (platform on a track, etc.) drags the ends further apart than this...
 @export_range(1.0, 1000.0, 1.0, "or_greater", "suffix:px") var max_stretch := 48.0
 ## ...for at least this long (seconds). 0 = snaps instantly.
 @export_range(0.0, 2.0, 0.01, "or_greater", "suffix:s") var snap_delay := 0.1
@@ -156,18 +157,10 @@ func _physics_process(delta: float) -> void:
 		_length = length if length > 0.0 else dist + auto_length_slack
 
 	var excess := dist - _length
-
-	# --- Snapping: stretched way past its length for too long ---
-	if breakable and excess > max_stretch:
-		_stretch_time += delta
-		if _stretch_time >= snap_delay:
-			snap()
-			return
-	else:
-		_stretch_time = 0.0
-
 	_taut = excess >= -0.5
+
 	if excess <= 0.0:
+		_stretch_time = 0.0
 		return
 
 	for e in [a, b]:
@@ -175,17 +168,30 @@ func _physics_process(delta: float) -> void:
 			e.body.notify_rope_taut()
 
 	var inv_sum := a.inv_mass + b.inv_mass
-	if inv_sum <= 0.0:
-		return  # both ends fixed: nothing can move, it just stays stretched (and may snap)
-
 	var n := diff / dist if dist > 0.001 else Vector2.DOWN
 
-	# 1) Position: characters are pulled back right away (and stopped by walls).
-	#    Each end takes a share of the correction based on how light it is.
-	a.shift(n * excess * (a.inv_mass / inv_sum))
-	b.shift(-n * excess * (b.inv_mass / inv_sum))
+	if inv_sum > 0.0:
+		# 1) Position: characters are pulled back right away (sliding along walls/floors).
+		#    Each end takes a share of the correction based on how light it is.
+		a.shift(n * excess * (a.inv_mass / inv_sum))
+		b.shift(-n * excess * (b.inv_mass / inv_sum))
 
+	# Stretch the rope is STILL under after being given every chance to pull things back
 	var remaining := maxf((b.point - a.point).length() - _length, 0.0)
+
+	# --- Snapping: only a moving fixed object (platform on a track, etc.) can break a rope.
+	#     Players and crates can never snap it, no matter how hard they pull.
+	var driven_by_mover: bool = a.moving or b.moving
+	if breakable and driven_by_mover and remaining > max_stretch:
+		_stretch_time += delta
+		if _stretch_time >= snap_delay:
+			snap()
+			return
+	else:
+		_stretch_time = 0.0
+
+	if inv_sum <= 0.0:
+		return  # both ends fixed: nothing can move, it just stays stretched
 
 	# 2) Velocity: cancel any movement that would stretch the rope further.
 	#    RigidBody2D ends also get a little extra pull to fix leftover stretch.
@@ -251,6 +257,8 @@ class End:
 	var kind := FIXED
 	var inv_mass := 0.0
 	var point := Vector2.ZERO   # world position of the attach point
+	var moving := false         # true if this end is FIXED but currently moving (a platform)
+	var _has_prev := false
 
 	# Returns false if the node is missing or has been freed
 	func setup(n: Node2D, off: Vector2) -> bool:
@@ -271,7 +279,10 @@ class End:
 			var m = body.get("rope_mass")
 			inv_mass = 1.0 / maxf(float(m) if m != null else 1.0, 0.001)
 
-		point = node.to_global(offset)
+		var new_point := node.to_global(offset)
+		moving = kind == FIXED and _has_prev and new_point.distance_to(point) > 0.01
+		_has_prev = true
+		point = new_point
 		return true
 
 	static func _find_body(n: Node) -> PhysicsBody2D:
@@ -299,5 +310,9 @@ class End:
 	# Directly move the body (characters only), respecting collisions
 	func shift(by: Vector2) -> void:
 		if kind == CHARACTER:
-			(body as CharacterBody2D).move_and_collide(by)
+			var cb := body as CharacterBody2D
+			var hit := cb.move_and_collide(by)
+			if hit:
+				# Slide along the surface instead of stopping dead
+				cb.move_and_collide(hit.get_remainder().slide(hit.get_normal()))
 			point = node.to_global(offset)
