@@ -12,6 +12,12 @@ const JUMP_VELOCITY = -500.0
 @export var arrow_speed := 2000.0
 @export var preview_time := 1.0     # seconds of flight shown by the aim line
 
+@export_group("Rope")
+@export var rope_arrow_scene: PackedScene
+@export var tether_slack := 0.0     # extra rope (px) when the first rope arrow lands
+@export var rope_mass := 1.0        # how heavy the player is in a rope tug-of-war (read by Rope)
+@export var swing_accel := 700.0    # horizontal air control while hanging on a taut rope
+
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
 @onready var aim_line: Line2D = $AimLine
@@ -20,6 +26,10 @@ var _aiming := false
 var _dead := false
 var _arrow_gravity_scale := 1.0
 var _arrow_hit_mask := 1
+var _use_rope_arrows := false
+var _anchor_arrow: Arrow = null     # the first rope arrow, waiting for a second one
+var _player_rope: Rope = null       # the rope currently tying the player to that arrow
+var _rope_taut_frame := -1000
 
 func _ready():
 	add_to_group("player")
@@ -36,11 +46,7 @@ func _ready():
 		push_warning("Player: assign arrow_scene in the Inspector")
 		return
 
-	# Read the arrow's own settings so the preview always matches the real flight
-	var template := arrow_scene.instantiate() as Arrow
-	_arrow_gravity_scale = template.gravity_scale
-	_arrow_hit_mask = template.hit_mask
-	template.free()
+	_read_arrow_stats()
 
 # Builds a one-row dash/gap texture and tiles it along the line
 func _style_aim_line():
@@ -66,10 +72,16 @@ func _physics_process(delta):
 	if not _dead:
 		if Input.is_action_just_pressed("move_up") and is_on_floor():
 			velocity.y = JUMP_VELOCITY
+		if Input.is_action_just_pressed("switch_arrow"):
+			_toggle_arrow_type()
 		_handle_aiming()
 
 	var direction := 0.0 if _dead else Input.get_axis("move_left", "move_right")
-	velocity.x = direction * SPEED
+	if is_on_floor() or not is_rope_taut():
+		velocity.x = direction * SPEED
+	else:
+		# Hanging on a taut rope: keep momentum so the player can swing
+		velocity.x = move_toward(velocity.x, direction * SPEED, swing_accel * delta)
 
 	move_and_slide()
 
@@ -97,9 +109,11 @@ func _aim_direction() -> Vector2:
 
 
 func _shoot():
-	var arrow := arrow_scene.instantiate() as Arrow
+	var arrow := _current_arrow_scene().instantiate() as Arrow
 	get_tree().current_scene.add_child(arrow)
 	arrow.launch(global_position, _aim_direction() * arrow_speed, self)
+	if _use_rope_arrows:
+		arrow.stuck.connect(_on_rope_arrow_stuck)
 
 # Simulates the arrow step by step, exactly as the Arrow script does
 func _update_aim_line():
@@ -231,3 +245,69 @@ func hit_by_projectile(_projectile):
 
 	# Reload the current scene to reset the level
 	get_tree().reload_current_scene()
+
+
+# --- Arrow types ------------------------------------------------------------
+
+func _current_arrow_scene() -> PackedScene:
+	if _use_rope_arrows and rope_arrow_scene != null:
+		return rope_arrow_scene
+	return arrow_scene
+
+
+func _toggle_arrow_type():
+	if rope_arrow_scene == null:
+		return
+	_use_rope_arrows = not _use_rope_arrows
+	_read_arrow_stats()
+
+
+# Read the arrow's own settings so the preview always matches the real flight
+func _read_arrow_stats():
+	var scene := _current_arrow_scene()
+	if scene == null:
+		return
+	var template := scene.instantiate() as Arrow
+	_arrow_gravity_scale = template.gravity_scale
+	_arrow_hit_mask = template.hit_mask
+	template.free()
+
+
+# --- Rope arrows ------------------------------------------------------------
+
+# Called by a Rope while it is pulling on the player
+func notify_rope_taut():
+	_rope_taut_frame = Engine.get_physics_frames()
+
+
+func is_rope_taut() -> bool:
+	return Engine.get_physics_frames() - _rope_taut_frame <= 8
+
+
+func _has_tether() -> bool:
+	return (
+		is_instance_valid(_player_rope)
+		and not _player_rope.is_queued_for_deletion()
+		and is_instance_valid(_anchor_arrow)
+	)
+
+
+# Untether the player (also callable from other scripts, e.g. a "cut rope" button)
+func release_tether():
+	if is_instance_valid(_player_rope):
+		_player_rope.queue_free()
+	_player_rope = null
+	_anchor_arrow = null
+
+
+func _on_rope_arrow_stuck(arrow: Arrow, _target):
+	if not _has_tether():
+		# 1st rope arrow: tether the player to where it landed
+		release_tether()
+		_anchor_arrow = arrow
+		_player_rope = Rope.create(self, arrow, tether_slack)
+	else:
+		# 2nd rope arrow: untether the player, tie whatever it hit to the 1st arrow
+		var anchor := _anchor_arrow
+		release_tether()
+		Rope.create(arrow, anchor)
