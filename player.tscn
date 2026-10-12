@@ -1,0 +1,42 @@
+[gd_scene format=3 uid="uid://ciwgpr4i7qoi2"]
+
+[ext_resource type="Texture2D" uid="uid://bbb2us8386ef" path="res://icon.svg" id="1_4flbx"]
+[ext_resource type="Script" uid="uid://bjdw8mfm7mefm" path="res://player.gd" id="1_onrkg"]
+[ext_resource type="PackedScene" uid="uid://bggilxylc1eqw" path="res://arrow/arrow.tscn" id="2_hqtel"]
+[ext_resource type="Script" uid="uid://jef70fq4pvgl" path="res://camera_2d.gd" id="3_i3pqv"]
+[ext_resource type="PackedScene" uid="uid://cyysdwxx8oakq" path="res://arrow/rope_arrow.tscn" id="3_sweqy"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_6sj1v"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_4flbx")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 5.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_8tn5n"]
+radius = 23.0
+height = 82.0
+
+[node name="Player" type="CharacterBody2D" unique_id=448157502]
+script = ExtResource("1_onrkg")
+arrow_scene = ExtResource("2_hqtel")
+rope_arrow_scene = ExtResource("3_sweqy")
+tether_slack = 20.0
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=820473081]
+scale = Vector2(0.5, 0.5)
+sprite_frames = SubResource("SpriteFrames_6sj1v")
+animation = &"walk"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=925129179]
+shape = SubResource("CapsuleShape2D_8tn5n")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1697776403]
+script = ExtResource("3_i3pqv")
+
+[node name="AimLine" type="Line2D" parent="." unique_id=218445996]
+width = 2.0
