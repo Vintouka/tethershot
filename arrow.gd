@@ -1,6 +1,9 @@
 class_name Arrow
 extends Node2D
 
+# Emitted when the arrow sticks into something (used by rope arrows)
+signal stuck(arrow: Arrow, target: Object)
+
 @export var gravity_scale := 1.5        # 1 = same gravity as the player
 @export var max_flight_time := 10.0     # seconds in the air before it vanishes
 @export var stick_depth := 4.0          # how far the tip sinks into what it hits
@@ -147,6 +150,8 @@ func _stick(result: Dictionary):
 
 	if stuck_lifetime > 0.0:
 		get_tree().create_timer(stuck_lifetime).timeout.connect(queue_free)
+
+	stuck.emit(self, target)
 
 	# Anything with this function gets told it was hit
 	if target.has_method("hit_by_projectile"):
