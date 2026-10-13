@@ -11,10 +11,18 @@ signal stuck(arrow: Arrow, target: Object)
 @export var stick_to_target := true     # ride along with whatever it hits
 @export_flags_2d_physics var hit_mask := 1    # which physics layers stop the arrow
 
+@export var rope_anchor_offset := 2.0   # px off the surface that ropes are tied to
+
+var rope_anchor: Marker2D = null
 var velocity := Vector2.ZERO
 var shooter: CollisionObject2D = null  # the shooter is ignored, so it can't hit itself
 var _age := 0.0
 var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
+
+
+# What ropes should attach to (a point just outside the surface the arrow hit)
+func get_rope_anchor() -> Node2D:
+	return rope_anchor if is_instance_valid(rope_anchor) else self
 
 
 # Call this AFTER adding the arrow to the scene
@@ -147,6 +155,12 @@ func _stick(result: Dictionary):
 
 	if stick_to_target and target is Node2D:
 		reparent(target)   # keeps its world position
+
+	# Rope attach point: on the surface, nudged out along its normal
+	rope_anchor = Marker2D.new()
+	rope_anchor.name = "RopeAnchor"
+	add_child(rope_anchor)
+	rope_anchor.global_position = result.position + (result.normal as Vector2) * rope_anchor_offset
 
 	if stuck_lifetime > 0.0:
 		get_tree().create_timer(stuck_lifetime).timeout.connect(queue_free)

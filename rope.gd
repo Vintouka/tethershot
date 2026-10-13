@@ -92,6 +92,8 @@ signal snapped
 @export_range(1.0, 1000.0, 1.0, "or_greater", "suffix:px") var max_stretch := 48.0
 ## ...for at least this long (seconds). 0 = snaps instantly.
 @export_range(0.0, 2.0, 0.01, "or_greater", "suffix:s") var snap_delay := 0.1
+## When a rope snaps, the two cut halves hang from their ends, drop, and fade away over this long.
+@export_range(0.1, 5.0, 0.05, "or_greater", "suffix:s") var remnant_fade_time := 1.0
 
 var _end_a := End.new()
 var _end_b := End.new()
@@ -105,6 +107,10 @@ var _piv_holder := PackedInt64Array()   # object id of the moving body a corner 
 var _piv_local := PackedVector2Array()  # corner position in its holder's local space
 var _visual := PackedVector2Array()     # the rope as drawn (world space), built in the physics step
 var _dead := false
+## True while this is only a visual rope trailing a flying arrow. It follows its ends and
+## bends around terrain, its length simply tracks the distance, and it pulls on nothing.
+## Call lock_in() when the arrow lands to turn it into a real rope with a fixed length.
+var trailing := false
 
 # Rope simulation (visual only): a chain of particles pinned to both ends and every corner
 var _sim_pos := PackedVector2Array()
@@ -124,6 +130,17 @@ static func create(a: Node2D, b: Node2D, slack := 0.0, parent: Node = null) -> R
 	rope.node_a = a
 	rope.node_b = b
 	rope.auto_length_slack = slack
+	var host: Node = parent if parent != null else a.get_tree().current_scene
+	host.add_child(rope)
+	return rope
+
+
+# A visual-only rope for an arrow that is still flying (see `trailing` / lock_in)
+static func create_trailing(a: Node2D, b: Node2D, parent: Node = null) -> Rope:
+	var rope := Rope.new()
+	rope.trailing = true
+	rope.node_a = a
+	rope.node_b = b
 	var host: Node = parent if parent != null else a.get_tree().current_scene
 	host.add_child(rope)
 	return rope
@@ -174,10 +191,103 @@ func is_taut() -> bool:
 	return _taut
 
 
-func snap() -> void:
+# Turns a trailing rope into a real one. Its length is fixed at the path it has mapped out
+# (plus `slack`), and it keeps every corner it had bent around. Point node_b at wherever
+# the arrow landed BEFORE calling this.
+func lock_in(slack := 0.0) -> void:
+	if not trailing:
+		return
+	if not (is_instance_valid(node_a) and is_instance_valid(node_b)
+			and _end_a.setup(node_a, offset_a) and _end_b.setup(node_b, offset_b)):
+		queue_free()
+		return
+	if wrap_terrain:
+		_update_wraps(8)   # settle any corner at the landing spot
+	_started = true
+	_length = _path_length(_chain()) + slack
+	_stretch_time = 0.0
+	_sim_pos = PackedVector2Array()   # rebuild the rope's look from the mapped-out path
+	trailing = false
+
+
+# `split_point` (optional, world space): where the rope was cut. Without it the rope splits in the middle.
+func snap(split_point = null) -> void:
+	if _dead:
+		return
 	_dead = true
+	if not Engine.is_editor_hint():
+		_spawn_remnants(split_point)
 	snapped.emit()
 	queue_free()
+
+
+# Two cosmetic rope halves: each hangs from its end, the cut end drops, and they fade out
+func _spawn_remnants(split_point) -> void:
+	var host := get_parent()
+	if host == null:
+		return
+
+	var pts := _visual
+	if not _started or pts.size() < 2:
+		if not is_instance_valid(node_a) or not is_instance_valid(node_b):
+			return
+		pts = PackedVector2Array([node_a.to_global(offset_a), node_b.to_global(offset_b)])
+
+	# Find where along the drawn rope it splits
+	var seg := 0
+	var split := pts[0]
+	if split_point is Vector2:
+		var best := INF
+		for i in pts.size() - 1:
+			var cp := Geometry2D.get_closest_point_to_segment(split_point, pts[i], pts[i + 1])
+			var d := cp.distance_squared_to(split_point)
+			if d < best:
+				best = d
+				seg = i
+				split = cp
+	else:
+		var half_len := _path_length(pts) * 0.5
+		var walked := 0.0
+		for i in pts.size() - 1:
+			var l := pts[i].distance_to(pts[i + 1])
+			if walked + l >= half_len or i == pts.size() - 2:
+				seg = i
+				split = pts[i].lerp(pts[i + 1], clampf((half_len - walked) / maxf(l, 0.0001), 0.0, 1.0))
+				break
+			walked += l
+
+	# Each half is listed from its connected end to the cut end
+	var half_a := PackedVector2Array()
+	for i in seg + 1:
+		half_a.append(pts[i])
+	half_a.append(split)
+
+	var half_b := PackedVector2Array()
+	for i in range(pts.size() - 1, seg, -1):
+		half_b.append(pts[i])
+	half_b.append(split)
+
+	_add_remnant(host, half_a, node_a if is_instance_valid(node_a) else null, offset_a)
+	_add_remnant(host, half_b, node_b if is_instance_valid(node_b) else null, offset_b)
+
+
+func _add_remnant(host: Node, poly: PackedVector2Array, follow: Node2D, follow_offset: Vector2) -> void:
+	var count := maxi(2, roundi(_path_length(poly) / maxf(piece_length, 1.0)) + 1)
+	var r := RopeRemnant.new()
+	r.pos = _resample(poly, count)
+	r.prev = r.pos.duplicate()
+	r.rest = _path_length(r.pos) / float(count - 1)
+	r.follow = follow if is_instance_valid(follow) else null
+	r.follow_offset = follow_offset
+	r.line_color = color
+	r.line_width = width
+	r.fade_time = remnant_fade_time
+	r.gravity_scale = rope_gravity
+	r.damping = damping
+	r.iterations = solver_iterations
+	r.z_index = z_index
+	r.z_as_relative = z_as_relative
+	host.add_child(r)
 
 
 # ---------------------------------------------------------------------------
@@ -191,9 +301,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _solve(delta: float) -> void:
-	var ok := _end_a.setup(node_a, offset_a)
-	ok = _end_b.setup(node_b, offset_b) and ok
+	# (is_instance_valid first: passing an already-freed node to setup() would be a script error)
+	var ok := is_instance_valid(node_a) and _end_a.setup(node_a, offset_a)
+	ok = is_instance_valid(node_b) and _end_b.setup(node_b, offset_b) and ok
 	if not ok:
+		if trailing:
+			queue_free()   # the arrow it was following is gone: just drop the visual rope
+			return
 		if _started:
 			snap()  # one of the ends was destroyed
 		else:
@@ -211,6 +325,15 @@ func _solve(delta: float) -> void:
 
 	var chain := _chain()
 	var total := _path_length(chain)
+
+	if trailing:
+		# Paying out behind a flying arrow: the rope is exactly as long as the path it
+		# has mapped out, so it never goes taut, never pulls and can't snap.
+		_started = true
+		_length = total
+		_taut = true
+		_stretch_time = 0.0
+		return
 
 	if not _started:
 		_started = true
@@ -480,6 +603,8 @@ func _make_pivot(hit: Dictionary, from: Vector2, to: Vector2) -> Vector2:
 			var best_len := INF
 			for v in corners:
 				var candidate: Vector2 = v + (v - centroid).normalized() * 1.0
+				if candidate.distance_to(from) < 2.0 or candidate.distance_to(to) < 2.0:
+					continue   # already bent around this corner
 				var path := from.distance_to(candidate) + candidate.distance_to(to)
 				if path < best_len and not _point_in_terrain(candidate):
 					best_len = path
@@ -527,6 +652,10 @@ func _tile_pivot(layer: TileMapLayer, hit: Dictionary, from: Vector2, to: Vector
 		var corner_dir := Vector2(along.x * dir + outward.x, along.y * dir + outward.y)
 		var corner_local := layer.map_to_local(c) + Vector2(corner_dir.x * half.x, corner_dir.y * half.y)
 		var candidate := layer.to_global(corner_local + corner_dir.normalized() * 1.0)
+		# A corner the rope already sits on (or ends at) can't be the next bend, even though
+		# it looks like the shortest path: skip it so the rope moves on to the corner after it
+		if candidate.distance_to(from) < 2.0 or candidate.distance_to(to) < 2.0:
+			continue
 		var path := from.distance_to(candidate) + candidate.distance_to(to)
 		if path < best_len and not _point_in_terrain(candidate):
 			best_len = path
@@ -539,8 +668,9 @@ func _solid_cell(layer: TileMapLayer, c: Vector2i) -> bool:
 	if tile_data == null:
 		return false
 	for i in layer.tile_set.get_physics_layers_count():
-		if tile_data.get_collision_polygons_count(i) > 0:
-			return true
+		for k in tile_data.get_collision_polygons_count(i):
+			if not tile_data.is_collision_polygon_one_way(i, k):
+				return true   # one-way platforms don't count as solid
 	return false
 
 
@@ -582,8 +712,13 @@ func _point_in_terrain(p: Vector2) -> bool:
 	query.collision_mask = terrain_mask
 	query.exclude = _exclude
 	for result in get_world_2d().direct_space_state.intersect_point(query, 8):
-		if not (result.collider is CharacterBody2D):
-			return true
+		if result.collider is CharacterBody2D:
+			continue
+		# One-way platforms don't exist as far as the rope is concerned
+		var as_hit := {"collider": result.collider, "shape": result.shape, "position": p, "normal": Vector2.ZERO}
+		if _is_one_way(as_hit):
+			continue
+		return true
 	return false
 
 
@@ -651,6 +786,9 @@ func _build_points(chain: PackedVector2Array, rope_len: float) -> PackedVector2A
 
 func _update_visual(delta: float) -> void:
 	var chain := _chain()
+	if trailing:
+		_visual = chain
+		return
 	if not sag or _length <= 0.01:
 		_visual = chain
 		return
@@ -670,7 +808,7 @@ func _update_visual(delta: float) -> void:
 	if tight < 1.0:
 		_sim_step(delta, chain)
 	if tight > 0.0:
-		_sim_blend_straight(chain, tight)
+		_sim_blend_shape(chain, tight, total)
 
 	_visual = _sim_pos.duplicate()
 
@@ -723,18 +861,54 @@ func _sim_pin_to(chain: PackedVector2Array) -> void:
 		_sim_prev[idx] = chain[k]
 
 
-# Pull every piece toward where it would be if the rope were pulled tight
-func _sim_blend_straight(chain: PackedVector2Array, tight: float) -> void:
+# Nearly-taut rope: the simulated chain is a bit stretchy, so pull every piece toward the shape
+# a real, non-stretching rope of this length would hang in (a catenary, which is a straight
+# line when there's no slack). Blending toward this avoids a pop when the rope goes taut.
+#
+# Two things keep this from fighting the simulation (that fight is what made a rope hanging
+# just above the ground bounce up and down like a wave):
+#  - Pieces whose target spot is inside terrain are left alone, so the part of the rope that
+#    should rest on the ground can rest there instead of being lifted off it every frame.
+#  - Pieces above their target are not pulled down; they fall there under gravity. The blend
+#    only holds pieces up once they have dropped to (or below) the hanging shape.
+#  - The blend also scales the piece's velocity down. Otherwise gravity keeps building up
+#    speed that the blend then yanks back, which makes the rope oscillate.
+func _sim_blend_shape(chain: PackedVector2Array, tight: float, total: float) -> void:
+	var slack := maxf(_length - total, 0.0)
 	for s in chain.size() - 1:
 		var p0 := _sim_pins[s]
 		var p1 := _sim_pins[s + 1]
-		for p in range(p0, p1 + 1):
-			var t := float(p - p0) / float(maxi(p1 - p0, 1))
+		var count := p1 - p0 + 1
+		var seg := chain[s].distance_to(chain[s + 1])
+
+		# Where each piece of this section would be on a real hanging rope
+		var shape := PackedVector2Array()
+		if slack > 0.05 and seg > 0.001:
+			var hang_len := seg + slack * seg / maxf(total, 0.001)
+			shape = _resample(_hanging_points(chain[s], chain[s + 1], hang_len), count)
+
+		for p in range(p0 + 1, p1):   # the ends of a section are pinned already
+			var goal: Vector2
+			if shape.size() == count:
+				goal = shape[p - p0]
+			else:
+				goal = chain[s].lerp(chain[s + 1], float(p - p0) / float(maxi(count - 1, 1)))
+
+			# Rope resting on terrain stays on it (rest height is ~1.5px, see _sim_collide)
+			if wrap_terrain and _point_in_terrain(goal + Vector2.DOWN * 1.5):
+				continue
+
 			var old := _sim_pos[p]
-			var target := chain[s].lerp(chain[s + 1], t)
-			var moved := old.lerp(target, tight)
+
+			# A piece still above where the rope would hang is just falling toward it:
+			# let gravity do that (otherwise a rope that goes slack would jump to its sag)
+			if old.y < goal.y - 0.5:
+				continue
+
+			var vel := old - _sim_prev[p]
+			var moved := old.lerp(goal, tight)
 			_sim_pos[p] = moved
-			_sim_prev[p] += moved - old
+			_sim_prev[p] = moved - vel * (1.0 - tight)
 			_sim_safe[p] = moved
 
 
@@ -965,3 +1139,76 @@ class End:
 				# Slide along the surface instead of stopping dead
 				cb.move_and_collide(hit.get_remainder().slide(hit.get_normal()))
 			point = node.to_global(offset)
+
+
+# ---------------------------------------------------------------------------
+# One cut half of a snapped rope (cosmetic only)
+# ---------------------------------------------------------------------------
+
+class RopeRemnant extends Node2D:
+	var pos := PackedVector2Array()     # world positions; index 0 is the connected end
+	var prev := PackedVector2Array()
+	var rest := 10.0                    # rest length of each link
+	var follow: Node2D = null           # what the connected end hangs from (null = fixed in place)
+	var follow_offset := Vector2.ZERO
+	var line_color := Color.WHITE
+	var line_width := 3.0
+	var fade_time := 1.0
+	var gravity_scale := 1.0
+	var damping := 0.985
+	var iterations := 14
+	var _age := 0.0
+	var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
+
+	func _ready() -> void:
+		top_level = true                # positions are in world space
+		global_position = Vector2.ZERO
+		process_physics_priority = 101  # after the player and the rope have moved
+		queue_redraw()
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _physics_process(delta: float) -> void:
+		_age += delta
+		if _age >= fade_time or pos.size() < 2:
+			queue_free()
+			return
+
+		# The connected end stays attached to whatever it was tied to
+		if is_instance_valid(follow) and follow.is_inside_tree():
+			pos[0] = follow.to_global(follow_offset)
+			prev[0] = pos[0]
+		var pin := pos[0]
+
+		# Verlet integration: gravity pulls every piece except the connected end
+		var accel := Vector2.DOWN * _gravity * gravity_scale * delta * delta
+		var damp := pow(damping, delta * 60.0)
+		for i in range(1, pos.size()):
+			var cur := pos[i]
+			pos[i] = cur + (cur - prev[i]) * damp + accel
+			prev[i] = cur
+
+		# Keep neighbouring pieces at their rest distance
+		for it in iterations:
+			pos[0] = pin
+			for i in pos.size() - 1:
+				var d := pos[i + 1] - pos[i]
+				var dist := d.length()
+				if dist < 0.0001:
+					continue
+				var corr := d / dist * (dist - rest)
+				if i == 0:
+					pos[i + 1] -= corr
+				else:
+					pos[i] += corr * 0.5
+					pos[i + 1] -= corr * 0.5
+		pos[0] = pin
+
+	func _draw() -> void:
+		if pos.size() < 2:
+			return
+		var c := line_color
+		c.a *= 1.0 - clampf(_age / maxf(fade_time, 0.001), 0.0, 1.0)
+		draw_polyline(pos, c, line_width, true)
+		draw_circle(pos[0], line_width * 1.3, c)

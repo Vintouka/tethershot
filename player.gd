@@ -9,7 +9,9 @@ const JUMP_VELOCITY = -500.0
 @export var aim_gap := 6.0          # gap length in pixels
 @export var aim_alpha := 0.5        # 0 = invisible, 1 = solid
 @export var arrow_scene: PackedScene
-@export var arrow_speed := 2000.0
+@export var arrow_speed := 2000.0           # max speed (reached at full_speed_distance or further)
+@export var min_arrow_speed := 300.0        # speed when clicking right next to the player
+@export var full_speed_distance := 500.0    # click this far (px) from the player for max speed
 @export var preview_time := 1.0     # seconds of flight shown by the aim line
 
 @export_group("Rope")
@@ -29,6 +31,8 @@ var _arrow_hit_mask := 1
 var _use_rope_arrows := false
 var _anchor_arrow: Arrow = null     # the first rope arrow, waiting for a second one
 var _player_rope: Rope = null       # the rope currently tying the player to that arrow
+var _flying_arrow: Arrow = null     # the 1st rope arrow while it is still in the air
+var _flying_trail: Rope = null      # the visual rope from the player to that flying arrow
 var _rope_taut_frame := -1000
 
 func _ready():
@@ -108,19 +112,50 @@ func _aim_direction() -> Vector2:
 	return (get_global_mouse_position() - global_position).normalized()
 
 
+# Arrow speed grows with how far the mouse is from the player, up to arrow_speed
+func _current_arrow_speed() -> float:
+	var dist := get_global_mouse_position().distance_to(global_position)
+	var t := clampf(dist / maxf(full_speed_distance, 0.001), 0.0, 1.0)
+	return lerpf(min_arrow_speed, arrow_speed, t)
+
+
 func _shoot():
 	var arrow := _current_arrow_scene().instantiate() as Arrow
 	get_tree().current_scene.add_child(arrow)
-	arrow.launch(global_position, _aim_direction() * arrow_speed, self)
+	arrow.launch(global_position, _aim_direction() * _current_arrow_speed(), self)
 	if _use_rope_arrows:
-		arrow.stuck.connect(_on_rope_arrow_stuck)
+		if _has_tether():
+			# 2nd rope arrow: let go of the 1st arrow right now. A visual rope runs from the
+			# 1st arrow to this one while it flies; when this arrow lands, that rope becomes real.
+			var anchor := _anchor_arrow
+			release_tether()
+			var trail := Rope.create_trailing(anchor.get_rope_anchor(), arrow)
+			arrow.stuck.connect(_on_second_arrow_stuck.bind(anchor, trail))
+		elif _first_arrow_in_flight():
+			# 2nd rope arrow shot before the 1st one landed: nobody gets tethered. The player's
+			# own visual rope goes away and a visual rope links the two flying arrows instead.
+			# It becomes a real rope once both arrows have landed.
+			var first := _flying_arrow
+			if is_instance_valid(_flying_trail):
+				_flying_trail.queue_free()
+			_flying_arrow = null
+			_flying_trail = null
+			var link := Rope.create_trailing(first, arrow)
+			first.stuck.connect(_on_linked_arrow_stuck.bind(link, true))
+			arrow.stuck.connect(_on_linked_arrow_stuck.bind(link, false))
+		else:
+			# 1st rope arrow: a visual rope runs from the player to the arrow while it flies
+			var trail := Rope.create_trailing(self, arrow)
+			_flying_arrow = arrow
+			_flying_trail = trail
+			arrow.stuck.connect(_on_rope_arrow_stuck.bind(trail))
 
 # Simulates the arrow step by step, exactly as the Arrow script does
 func _update_aim_line():
 	var dt := 1.0 / Engine.physics_ticks_per_second
 	var space := get_world_2d().direct_space_state
 	var pos := global_position
-	var vel := _aim_direction() * arrow_speed
+	var vel := _aim_direction() * _current_arrow_speed()
 	var points := PackedVector2Array([Vector2.ZERO])
 
 	for i in int(preview_time / dt):
@@ -295,19 +330,62 @@ func _has_tether() -> bool:
 # Untether the player (also callable from other scripts, e.g. a "cut rope" button)
 func release_tether():
 	if is_instance_valid(_player_rope):
+		_player_rope.set_physics_process(false)   # no more pulling on us this frame
 		_player_rope.queue_free()
 	_player_rope = null
 	_anchor_arrow = null
+	_rope_taut_frame = -1000                      # normal movement control straight away
 
 
-func _on_rope_arrow_stuck(arrow: Arrow, _target):
-	if not _has_tether():
-		# 1st rope arrow: tether the player to where it landed
-		release_tether()
-		_anchor_arrow = arrow
-		_player_rope = Rope.create(self, arrow, tether_slack)
+func _first_arrow_in_flight() -> bool:
+	return is_instance_valid(_flying_arrow) and _flying_arrow.is_physics_processing()
+
+
+# (bound arguments can be freed by the time the signal fires, and a freed object can't be
+# passed to a typed parameter, so `trail`, `link` and `anchor` are untyped on purpose)
+func _on_rope_arrow_stuck(arrow: Arrow, _target, trail = null):
+	if arrow != _flying_arrow:
+		return   # a 2nd arrow was shot before this one landed: see _on_linked_arrow_stuck
+	_flying_arrow = null
+	_flying_trail = null
+
+	# 1st rope arrow: tether the player to where it landed
+	release_tether()
+	_anchor_arrow = arrow
+	if is_instance_valid(trail):
+		# Keep the rope that was trailing the arrow: it already knows the way around corners
+		trail.node_b = arrow.get_rope_anchor()
+		trail.lock_in(tether_slack)
+		_player_rope = trail
 	else:
-		# 2nd rope arrow: untether the player, tie whatever it hit to the 1st arrow
-		var anchor := _anchor_arrow
-		release_tether()
-		Rope.create(arrow, anchor)
+		_player_rope = Rope.create(self, arrow.get_rope_anchor(), tether_slack)
+
+
+# One of two arrows that were in the air together has landed. The visual rope between them
+# switches that end to the landing spot, and turns real once both have landed.
+func _on_linked_arrow_stuck(arrow: Arrow, _target, link, is_first: bool):
+	if not is_instance_valid(link):
+		return   # one of the arrows never landed, so the rope already removed itself
+	if is_first:
+		link.node_a = arrow.get_rope_anchor()
+	else:
+		link.node_b = arrow.get_rope_anchor()
+	if not _is_flying_arrow(link.node_a) and not _is_flying_arrow(link.node_b):
+		link.lock_in()
+
+
+func _is_flying_arrow(n) -> bool:
+	return is_instance_valid(n) and n is Arrow
+
+
+# The 2nd rope arrow landed: the rope trailing it becomes real, tied to the 1st arrow
+func _on_second_arrow_stuck(arrow: Arrow, _target, anchor, trail):
+	if not is_instance_valid(anchor):
+		if is_instance_valid(trail):
+			trail.queue_free()
+		return   # the 1st arrow is gone, so there's nothing to tie to
+	if is_instance_valid(trail):
+		trail.node_b = arrow.get_rope_anchor()
+		trail.lock_in()
+	else:
+		Rope.create(arrow.get_rope_anchor(), anchor.get_rope_anchor())

@@ -48,6 +48,8 @@ func _physics_process(_delta: float) -> void:
 		for rope in ropes:
 			if not is_instance_valid(rope):
 				continue
+			if rope.trailing:
+				continue   # visual-only ropes behind flying arrows can't be cut
 
 			var points := rope._visual
 
@@ -75,7 +77,7 @@ func _physics_process(_delta: float) -> void:
 				)
 
 				if intersection != null:
-					rope.snap()  # Break the rope when the arrow crosses it
+					rope.snap(intersection)  # Break the rope where the arrow crosses it
 					cut = true
 					break
 
