@@ -147,6 +147,7 @@ static func create_trailing(a: Node2D, b: Node2D, parent: Node = null) -> Rope:
 
 
 func _ready() -> void:
+	add_to_group(&"ropes")   # so the player can find the rope an arrow is tied to
 	if Engine.is_editor_hint():
 		set_physics_process(false)
 		return
@@ -807,6 +808,8 @@ func _update_visual(delta: float) -> void:
 
 	if tight < 1.0:
 		_sim_step(delta, chain)
+	else:
+		_sim_pin_to(chain)   # a taut rope isn't simulated, but its ends and corners must still follow
 	if tight > 0.0:
 		_sim_blend_shape(chain, tight, total)
 
@@ -894,16 +897,22 @@ func _sim_blend_shape(chain: PackedVector2Array, tight: float, total: float) -> 
 			else:
 				goal = chain[s].lerp(chain[s + 1], float(p - p0) / float(maxi(count - 1, 1)))
 
-			# Rope resting on terrain stays on it (rest height is ~1.5px, see _sim_collide)
-			if wrap_terrain and _point_in_terrain(goal + Vector2.DOWN * 1.5):
-				continue
-
 			var old := _sim_pos[p]
 
-			# A piece still above where the rope would hang is just falling toward it:
-			# let gravity do that (otherwise a rope that goes slack would jump to its sag)
-			if old.y < goal.y - 0.5:
-				continue
+			# These two rules only apply while the simulation is stepping (tight < 1). A fully
+			# taut rope isn't simulated, so every piece has to be placed by the blend.
+			if tight < 1.0:
+				# Rope resting on terrain stays on it (rest height is ~1.5px, see _sim_collide)
+				if wrap_terrain and _point_in_terrain(goal + Vector2.DOWN * 1.5):
+					continue
+				# A piece still above where the rope would hang is just falling toward it: let
+				# gravity do that (otherwise a rope that goes slack would jump to its sag).
+				# It still follows the target sideways.
+				if old.y < goal.y - 0.5:
+					var side := lerpf(old.x, goal.x, tight)
+					_sim_prev[p].x += side - old.x
+					_sim_pos[p].x = side
+					continue
 
 			var vel := old - _sim_prev[p]
 			var moved := old.lerp(goal, tight)

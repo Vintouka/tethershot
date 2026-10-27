@@ -11,18 +11,30 @@ signal stuck(arrow: Arrow, target: Object)
 @export var stick_to_target := true     # ride along with whatever it hits
 @export_flags_2d_physics var hit_mask := 1    # which physics layers stop the arrow
 
-@export var rope_anchor_offset := 2.0   # px off the surface that ropes are tied to
-
-var rope_anchor: Marker2D = null
+var rope_anchor: Marker2D = null    # where ropes tie on: the middle of the arrow's shaft
 var velocity := Vector2.ZERO
 var shooter: CollisionObject2D = null  # the shooter is ignored, so it can't hit itself
 var _age := 0.0
+var _bounced_off: Array[RID] = []   # bodies this arrow already bounced off, so it can't hit them again
 var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
 
-# What ropes should attach to (a point just outside the surface the arrow hit)
+func _ready() -> void:
+	# Ropes tie to the middle of the arrow's shaft (the centre of its sprite), both while it
+	# flies and once it has stuck. The marker is a child, so it rides along with the arrow.
+	rope_anchor = Marker2D.new()
+	rope_anchor.name = "RopeAnchor"
+	var sprite := get_node_or_null("Sprite2D") as Sprite2D
+	if sprite != null:
+		rope_anchor.position = sprite.transform * sprite.get_rect().get_center()
+	add_child(rope_anchor)
+
+
+# What ropes should attach to (the middle of the arrow)
 func get_rope_anchor() -> Node2D:
-	return rope_anchor if is_instance_valid(rope_anchor) else self
+	if is_instance_valid(rope_anchor):
+		return rope_anchor
+	return self
 
 
 # Call this AFTER adding the arrow to the scene
@@ -53,6 +65,7 @@ func _move_and_check_collisions(from: Vector2, to: Vector2):
 	var current_exclusions: Array[RID] = []
 	if shooter != null and _age < 0.1:
 		current_exclusions.append(shooter.get_rid())
+	current_exclusions.append_array(_bounced_off)
 
 	while true:
 		var query := PhysicsRayQueryParameters2D.create(current_from, to, hit_mask)
@@ -81,7 +94,8 @@ func _move_and_check_collisions(from: Vector2, to: Vector2):
 				rotation = velocity.angle()
 				break
 		else:
-			_stick(result)
+			if not _try_bounce(result):
+				_stick(result)
 			break
 
 func _should_pass_through(result: Dictionary) -> bool:
@@ -147,20 +161,42 @@ func _should_pass_through(result: Dictionary) -> bool:
 	# Pass through ONLY if hitting the underside/back side (normal points away from platform top)
 	return result.normal.dot(platform_up) <= 0.1
 	
+# If what the arrow hit has bounce_velocity(incoming, normal), the arrow bounces off it (after telling it
+# about the hit) instead of sticking: it leaves with the velocity the target asks for and flies off in a
+# small parabola, still pointing along its flight path (no tumbling).
+# Returns false if the target doesn't bounce arrows.
+func _try_bounce(result: Dictionary) -> bool:
+	var target = result.collider
+	if not is_instance_valid(target) or not target.has_method(&"bounce_velocity"):
+		return false
+
+	var incoming := velocity
+	var normal: Vector2 = result.normal
+	if target.has_method(&"hit_by_projectile"):
+		target.hit_by_projectile(self)   # told first, while `velocity` is still the arrow's incoming velocity
+
+	velocity = target.bounce_velocity(incoming, normal)
+	rotation = velocity.angle()
+	# The arrow's origin is its tip, and it now points the other way, so its tail would still be inside the
+	# thing it hit. Move it forward by its own length (twice the tip-to-middle distance) so the tail clears the surface.
+	var arrow_length: float = 0.0
+	if is_instance_valid(rope_anchor):
+		arrow_length = rope_anchor.position.length() * 2.0
+	global_position = result.position + normal * 2.0 + velocity.normalized() * arrow_length
+	_bounced_off.append(result.rid)
+	return true
+
+
 func _stick(result: Dictionary):
 	var target = result.collider
+	var tip_direction := velocity.normalized()
 	rotation = velocity.angle()
-	global_position = result.position + velocity.normalized() * stick_depth
+	global_position = result.position + tip_direction * stick_depth
 	set_physics_process(false)
+	add_to_group(&"stuck_arrows")   # the player can pick these up
 
 	if stick_to_target and target is Node2D:
 		reparent(target)   # keeps its world position
-
-	# Rope attach point: on the surface, nudged out along its normal
-	rope_anchor = Marker2D.new()
-	rope_anchor.name = "RopeAnchor"
-	add_child(rope_anchor)
-	rope_anchor.global_position = result.position + (result.normal as Vector2) * rope_anchor_offset
 
 	if stuck_lifetime > 0.0:
 		get_tree().create_timer(stuck_lifetime).timeout.connect(queue_free)

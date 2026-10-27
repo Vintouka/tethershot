@@ -25,7 +25,7 @@ height = 82.0
 script = ExtResource("1_onrkg")
 arrow_scene = ExtResource("2_hqtel")
 rope_arrow_scene = ExtResource("3_sweqy")
-tether_slack = 20.0
+tether_slack = 5.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=820473081]
 scale = Vector2(0.5, 0.5)

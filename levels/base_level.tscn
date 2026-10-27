@@ -1,5 +1,6 @@
 [gd_scene format=4 uid="uid://dr7wejpeqves4"]
 
+[ext_resource type="Script" uid="uid://hg4wtejd175y" path="res://levels/base_level.gd" id="1_6w4ab"]
 [ext_resource type="PackedScene" uid="uid://ciwgpr4i7qoi2" path="res://player.tscn" id="1_ew5uy"]
 [ext_resource type="Texture2D" uid="uid://efk1c85aub2" path="res://image_assets/camera-white-icon.png" id="1_maq6b"]
 [ext_resource type="TileSet" uid="uid://c3lvsbqj2pey1" path="res://tilesets/world_tileset.tres" id="2_ew5uy"]
@@ -7,6 +8,7 @@
 [ext_resource type="Script" uid="uid://crvh1qjkyqunq" path="res://levels/background.gd" id="3_63c5o"]
 [ext_resource type="Shader" uid="uid://4sat1q1byccl" path="res://levels/solid_wall.gdshader" id="3_p5284"]
 [ext_resource type="Script" uid="uid://bplfbt6rgn558" path="res://levels/terrain.gd" id="3_satuh"]
+[ext_resource type="PackedScene" uid="uid://dx3v1vyh371gw" path="res://level_goal.tscn" id="8_0rg8l"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0rg8l"]
 texture = ExtResource("1_maq6b")
@@ -17,7 +19,7 @@ texture_region_size = Vector2i(32, 32)
 tile_size = Vector2i(32, 32)
 sources/1 = SubResource("TileSetAtlasSource_0rg8l")
 
-[sub_resource type="Image" id="Image_maq6b"]
+[sub_resource type="Image" id="Image_n8wy4"]
 data = {
 "data": PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
 "format": "Red8",
@@ -27,7 +29,7 @@ data = {
 }
 
 [sub_resource type="ImageTexture" id="ImageTexture_46036"]
-image = SubResource("Image_maq6b")
+image = SubResource("Image_n8wy4")
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_6sj1v"]
 shader = ExtResource("3_p5284")
@@ -38,6 +40,7 @@ shader_parameter/tile_size = Vector2(32, 32)
 shader_parameter/max_distance = 4.0
 
 [node name="BaseLevel" type="Node2D" unique_id=1459637001]
+script = ExtResource("1_6w4ab")
 
 [node name="CameraBounds" type="TileMapLayer" parent="." unique_id=1178630818 groups=["level_bounds"]]
 modulate = Color(1, 1, 1, 0.29803923)
@@ -56,6 +59,9 @@ tile_map_data = PackedByteArray("AAAyAEgAAgAAAAEAAAAzAEgAAgAAAAEAAAA0AEgAAgAAAAE
 tile_set = ExtResource("2_ew5uy")
 script = ExtResource("3_satuh")
 max_depth = 3
+
+[node name="LevelGoal" parent="." unique_id=1156417250 instance=ExtResource("8_0rg8l")]
+collision_layer = 1
 
 [node name="Player" parent="." unique_id=448157502 instance=ExtResource("1_ew5uy")]
 position = Vector2(113, -114)

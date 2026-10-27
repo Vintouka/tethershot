@@ -1,0 +1,15 @@
+[remap]
+
+importer="import_gif_to_sprite_frames"
+type="SpriteFrames"
+uid="uid://bihsex8yxjece"
+path="res://.godot/imported/LEVERCOMBINED.gif-c831a7d4f199493ee8e1e9563a1534bc.tres"
+
+[deps]
+
+source_file="res://image_assets/LEVERCOMBINED.gif"
+dest_files=["res://.godot/imported/LEVERCOMBINED.gif-c831a7d4f199493ee8e1e9563a1534bc.tres"]
+
+[params]
+
+frames_per_second=30

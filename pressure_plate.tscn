@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://xsdjx7dau1v1"]
+
+[ext_resource type="Script" uid="uid://dn5x5aw30xe03" path="res://pressure_plate.gd" id="1_plate"]
+[ext_resource type="Texture2D" uid="uid://depayy3rmll8d" path="res://image_assets/PressurePlateSteps1.png" id="2_up"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_plate"]
+size = Vector2(64, 12)
+
+[node name="PressurePlate" type="Area2D" unique_id=571594596]
+collision_layer = 0
+script = ExtResource("1_plate")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1266637136]
+texture_filter = 1
+position = Vector2(0, 20)
+texture = ExtResource("2_up")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=863909580]
+position = Vector2(0, 10)
+shape = SubResource("RectangleShape2D_plate")

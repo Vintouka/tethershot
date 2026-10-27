@@ -4,6 +4,8 @@ signal died
 
 const SPEED = 300.0
 const JUMP_VELOCITY = -500.0
+const DROP_PROBE_DISTANCE := 4.0    # how far below the feet to look for a one-way platform (px)
+const DROP_CLEAR_MARGIN := 6.0      # collision comes back once the player is this far clear of the platform (px)
 
 @export var aim_dash := 6.0         # dash length in pixels
 @export var aim_gap := 6.0          # gap length in pixels
@@ -18,7 +20,14 @@ const JUMP_VELOCITY = -500.0
 @export var rope_arrow_scene: PackedScene
 @export var tether_slack := 0.0     # extra rope (px) when the first rope arrow lands
 @export var rope_mass := 1.0        # how heavy the player is in a rope tug-of-war (read by Rope)
-@export var swing_accel := 700.0    # horizontal air control while hanging on a taut rope
+@export var swing_accel := 700.0    # how hard left/right pushes while hanging on a taut rope (pumping the swing)
+@export var swing_drag := 0.25      # fraction of sideways speed lost per second while swinging (0 = never slows)
+
+@export_group("Pickup")
+@export var pickup_range := 48.0    # how close (px) the player must be to an arrow's shaft to pick it up with the interact key
+
+@export_group("Drop Through")
+@export var drop_through_delay := 0.25   # holding down: seconds after landing on a one-way platform before dropping through it
 
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
@@ -34,6 +43,9 @@ var _player_rope: Rope = null       # the rope currently tying the player to tha
 var _flying_arrow: Arrow = null     # the 1st rope arrow while it is still in the air
 var _flying_trail: Rope = null      # the visual rope from the player to that flying arrow
 var _rope_taut_frame := -1000
+var _floor_time := 0.0              # seconds spent on the floor since the last landing
+var _drop_rids: Array[RID] = []     # one-way platforms we are currently dropping through
+var _drop_airborne := false         # true once we have actually left the floor after starting a drop
 
 func _ready():
 	add_to_group("player")
@@ -70,10 +82,18 @@ func _style_aim_line():
 	aim_line.default_color = Color(1, 1, 1, aim_alpha)
 
 func _physics_process(delta):
+	_update_drop_through()
+
 	if not is_on_floor():
 		velocity.y += gravity * delta
+		_floor_time = 0.0
+	else:
+		_floor_time += delta
 
 	if not _dead:
+		if is_on_floor() and Input.is_action_pressed("move_down"):
+			if Input.is_action_just_pressed("move_down") or _floor_time >= drop_through_delay:
+				_drop_through_one_way()
 		if Input.is_action_just_pressed("move_up") and is_on_floor():
 			velocity.y = JUMP_VELOCITY
 		if Input.is_action_just_pressed("switch_arrow"):
@@ -84,8 +104,9 @@ func _physics_process(delta):
 	if is_on_floor() or not is_rope_taut():
 		velocity.x = direction * SPEED
 	else:
-		# Hanging on a taut rope: keep momentum so the player can swing
-		velocity.x = move_toward(velocity.x, direction * SPEED, swing_accel * delta)
+		if direction != 0.0 and velocity.x * direction < SPEED:
+			velocity.x = move_toward(velocity.x, direction * SPEED, swing_accel * delta)
+		velocity.x *= maxf(1.0 - swing_drag * delta, 0.0)
 
 	move_and_slide()
 
@@ -129,7 +150,7 @@ func _shoot():
 			# 1st arrow to this one while it flies; when this arrow lands, that rope becomes real.
 			var anchor := _anchor_arrow
 			release_tether()
-			var trail := Rope.create_trailing(anchor.get_rope_anchor(), arrow)
+			var trail := Rope.create_trailing(anchor.get_rope_anchor(), arrow.get_rope_anchor())
 			arrow.stuck.connect(_on_second_arrow_stuck.bind(anchor, trail))
 		elif _first_arrow_in_flight():
 			# 2nd rope arrow shot before the 1st one landed: nobody gets tethered. The player's
@@ -140,12 +161,12 @@ func _shoot():
 				_flying_trail.queue_free()
 			_flying_arrow = null
 			_flying_trail = null
-			var link := Rope.create_trailing(first, arrow)
+			var link := Rope.create_trailing(first.get_rope_anchor(), arrow.get_rope_anchor())
 			first.stuck.connect(_on_linked_arrow_stuck.bind(link, true))
 			arrow.stuck.connect(_on_linked_arrow_stuck.bind(link, false))
 		else:
 			# 1st rope arrow: a visual rope runs from the player to the arrow while it flies
-			var trail := Rope.create_trailing(self, arrow)
+			var trail := Rope.create_trailing(self, arrow.get_rope_anchor())
 			_flying_arrow = arrow
 			_flying_trail = trail
 			arrow.stuck.connect(_on_rope_arrow_stuck.bind(trail))
@@ -207,18 +228,35 @@ func _update_aim_line():
 	aim_line.points = points
 
 func _should_pass_through(result: Dictionary) -> bool:
-	var target = result.collider
+	var target = _resolve_collider(result.collider)
 
-	# Resolve internal body children back to parent TileMap or TileMapLayer if needed
-	if target is StaticBody2D and target.get_parent() is TileMapLayer:
-		target = target.get_parent()
-	elif target is StaticBody2D and target.get_parent() is TileMap:
-		target = target.get_parent()
+	# Standard tiles/shapes always block the arrow
+	if not _is_one_way_hit(target, result.position, result.normal, result.shape):
+		return false
 
+	# Platform top vector in global coordinates
+	var platform_up: Vector2 = -target.global_transform.y.normalized() if target is Node2D else Vector2.UP
+
+	# Pass through ONLY if hitting the underside/back side (normal points away from platform top)
+	return result.normal.dot(platform_up) <= 0.1
+
+
+# Resolve internal body children back to parent TileMap or TileMapLayer if needed
+func _resolve_collider(collider):
+	if collider is StaticBody2D and collider.get_parent() is TileMapLayer:
+		return collider.get_parent()
+	elif collider is StaticBody2D and collider.get_parent() is TileMap:
+		return collider.get_parent()
+	return collider
+
+
+# True if the surface hit at `position` (facing `normal`) belongs to a one-way platform.
+# `target` must already have been through _resolve_collider().
+func _is_one_way_hit(target, position: Vector2, normal: Vector2, shape_index: int) -> bool:
 	var is_one_way := false
 
 	# Step slightly inside the hit collider surface to accurately map tile coordinates
-	var sample_pos: Vector2 = result.position - result.normal * 0.1
+	var sample_pos: Vector2 = position - normal * 0.1
 
 	# 1. Check TileMapLayer (Godot 4.3+)
 	if target is TileMapLayer:
@@ -253,21 +291,89 @@ func _should_pass_through(result: Dictionary) -> bool:
 
 	# 3. Check CollisionObject2D (StaticBody2D, AnimatableBody2D, etc.)
 	elif target is CollisionObject2D:
-		var shape_owner_id = target.shape_find_owner(result.shape)
+		var shape_owner_id = target.shape_find_owner(shape_index)
 		if shape_owner_id != -1:
 			var owner_node = target.shape_owner_get_owner(shape_owner_id)
 			if owner_node is CollisionShape2D and owner_node.one_way_collision:
 				is_one_way = true
 
-	# Standard tiles/shapes always block the arrow
-	if not is_one_way:
-		return false
+	return is_one_way
 
-	# Platform top vector in global coordinates
-	var platform_up: Vector2 = -target.global_transform.y.normalized() if target is Node2D else Vector2.UP
 
-	# Pass through ONLY if hitting the underside/back side (normal points away from platform top)
-	return result.normal.dot(platform_up) <= 0.1
+# --- Dropping through one-way platforms --------------------------------------
+
+# Finds the one-way platform(s) under the player's feet and stops colliding with them until
+# the player has fallen clear. Does nothing if any solid surface is also holding the player up.
+func _drop_through_one_way():
+	var me := get_rid()
+	var found: Array[RID] = []
+
+	# A wide platform can be several physics bodies (e.g. tile chunks), so keep probing
+	# downward, ignoring the ones already found, until nothing (or something solid) is left.
+	for i in 8:
+		var params := PhysicsTestMotionParameters2D.new()
+		params.from = global_transform
+		params.motion = Vector2(0, DROP_PROBE_DISTANCE)
+		params.margin = safe_margin
+		params.exclude_bodies = found
+		var result := PhysicsTestMotionResult2D.new()
+		if not PhysicsServer2D.body_test_motion(me, params, result):
+			break
+
+		var target = _resolve_collider(result.get_collider())
+		if target == null:
+			return
+		if not _is_one_way_hit(target, result.get_collision_point(), result.get_collision_normal(), result.get_collider_shape()):
+			return   # solid ground underfoot: nothing is changed, so no platform is left "open"
+
+		found.append(result.get_collider_rid())
+
+	if found.is_empty():
+		return
+
+	# Only now, with nothing solid underneath, commit to dropping
+	for rid in found:
+		if not _drop_rids.has(rid):
+			_drop_rids.append(rid)
+			PhysicsServer2D.body_add_collision_exception(me, rid)
+	_drop_airborne = false
+
+
+# Gives collision back with the platforms we dropped through. That happens when we land on
+# something (even if we're still overlapping the old platform, e.g. a lower platform that
+# sits close below it), or once we are clear of them.
+func _update_drop_through():
+	if _drop_rids.is_empty():
+		return
+
+	if not is_on_floor():
+		_drop_airborne = true
+	elif _drop_airborne:
+		_release_drop_through()
+		return
+
+	var me := get_rid()
+	var space := get_world_2d().direct_space_state
+	for i in PhysicsServer2D.body_get_shape_count(me):
+		var query := PhysicsShapeQueryParameters2D.new()
+		query.shape_rid = PhysicsServer2D.body_get_shape(me, i)
+		query.transform = global_transform * PhysicsServer2D.body_get_shape_transform(me, i)
+		query.margin = DROP_CLEAR_MARGIN
+		query.collision_mask = collision_mask
+		query.exclude = [me]
+		for hit in space.intersect_shape(query, 32):
+			if _drop_rids.has(hit.rid):
+				return   # still touching a platform we're dropping through
+
+	_release_drop_through()
+
+
+func _release_drop_through():
+	for rid in _drop_rids:
+		PhysicsServer2D.body_remove_collision_exception(get_rid(), rid)
+	_drop_rids.clear()
+	_drop_airborne = false
+
 
 # Called by any projectile that hits the player
 func hit_by_projectile(_projectile):
@@ -280,6 +386,60 @@ func hit_by_projectile(_projectile):
 
 	# Reload the current scene to reset the level
 	get_tree().reload_current_scene()
+
+
+# --- Picking up arrows --------------------------------------------------------
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _dead or not InputMap.has_action(&"interact") or not event.is_action_pressed(&"interact"):
+		return
+	# Walking into an open exit, or standing next to a lever, takes priority over picking an arrow up
+	for goal in get_tree().get_nodes_in_group(&"level_goal"):
+		if goal.has_method(&"can_interact") and goal.can_interact():
+			return
+	for lever in get_tree().get_nodes_in_group(&"lever"):
+		if lever.has_method(&"can_interact") and lever.can_interact():
+			return
+	var arrow := _nearest_stuck_arrow()
+	if arrow == null:
+		return
+	get_viewport().set_input_as_handled()
+	pick_up_arrow(arrow)
+
+
+# The stuck arrow whose shaft (tip to tail) is closest to the player, within pickup_range
+func _nearest_stuck_arrow() -> Arrow:
+	var best: Arrow = null
+	var best_dist := pickup_range
+	for node in get_tree().get_nodes_in_group(&"stuck_arrows"):
+		var arrow := node as Arrow
+		if arrow == null or arrow.is_queued_for_deletion() or arrow.is_physics_processing():
+			continue
+		var tip := arrow.global_position
+		var tail := tip + (arrow.get_rope_anchor().global_position - tip) * 2.0
+		var d := global_position.distance_to(Geometry2D.get_closest_point_to_segment(global_position, tip, tail))
+		if d <= best_dist:
+			best_dist = d
+			best = arrow
+	return best
+
+
+# Removes a stuck arrow. If it was holding the player (and the rope is still there), the player is
+# untethered and rope arrows start over from the first one. If it was one end of a rope between two
+# arrows, that rope is cut at this end. Also callable from other scripts.
+func pick_up_arrow(arrow: Arrow) -> void:
+	var anchor := arrow.get_rope_anchor()
+	if arrow == _anchor_arrow:
+		release_tether()   # frees the rope to the player (if it still exists) and forgets the arrow
+
+	for node in get_tree().get_nodes_in_group(&"ropes"):
+		var rope := node as Rope
+		if rope == null or rope.trailing or rope.is_queued_for_deletion():
+			continue
+		if rope.node_a == anchor or rope.node_b == anchor:
+			rope.snap(anchor.global_position)   # cut right at this arrow, so the rest hangs from the other end
+
+	arrow.queue_free()
 
 
 # --- Arrow types ------------------------------------------------------------
@@ -375,7 +535,11 @@ func _on_linked_arrow_stuck(arrow: Arrow, _target, link, is_first: bool):
 
 
 func _is_flying_arrow(n) -> bool:
-	return is_instance_valid(n) and n is Arrow
+	# A rope end is an arrow's rope anchor (a child of the arrow); the arrow is flying until it sticks
+	if not is_instance_valid(n):
+		return false
+	var a = n if n is Arrow else n.get_parent()
+	return a is Arrow and a.is_physics_processing()
 
 
 # The 2nd rope arrow landed: the rope trailing it becomes real, tied to the 1st arrow
