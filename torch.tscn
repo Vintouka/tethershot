@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://dl6n7l2btv0qi"]
+
+[ext_resource type="Script" uid="uid://4t6da6icblb0" path="res://torch.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://dcf6yypr0esi6" path="res://image_assets/Torch.png" id="2_tex"]
+
+[node name="Torch" type="Node2D" unique_id=984167495]
+script = ExtResource("1_script")
+glow = null
+glow_color = null
+glow_radius = 32.0
+glow_strength = null
+glow_flicker = null
+glow_offset = null
+cut_rect = Rect2(-8, -8, 16, 16)
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1687158171]
+texture_filter = 1
+texture = ExtResource("2_tex")
+region_enabled = true
+region_rect = Rect2(0, 0, 32, 64)

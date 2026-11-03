@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://bpcgx78ab7no7"]
+
+[ext_resource type="Script" uid="uid://m6umcqqoqwrs" path="res://arrow_target.gd" id="1_target"]
+[ext_resource type="SpriteFrames" uid="uid://v8jip0obp2g8" path="res://image_assets/TARGET.gif" id="2_frames"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_target"]
+size = Vector2(7.68, 28.8)
+
+[node name="ArrowTarget" type="StaticBody2D" unique_id=1599753068]
+script = ExtResource("1_target")
+hit_animation_speed = 3.0
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=119404013]
+scale = Vector2(0.4, 0.4)
+sprite_frames = ExtResource("2_frames")
+animation = &"gif"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2030283006]
+position = Vector2(28.16, 0)
+shape = SubResource("RectangleShape2D_target")

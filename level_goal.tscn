@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://dx3v1vyh371gw"]
+
+[ext_resource type="Script" uid="uid://betm85wv6n5c0" path="res://level_goal.gd" id="1_tcmuk"]
+[ext_resource type="Texture2D" path="res://image_assets/GoalLocked.png" id="2_locked"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_r453w"]
+size = Vector2(128, 128)
+
+[node name="LevelGoal" type="Area2D" unique_id=1156417250 groups=["level_goal"]]
+collision_layer = 0
+script = ExtResource("1_tcmuk")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=206770408]
+texture = ExtResource("2_locked")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2605862]
+shape = SubResource("RectangleShape2D_r453w")

@@ -1,0 +1,15 @@
+[remap]
+
+importer="import_gif_to_sprite_frames"
+type="SpriteFrames"
+uid="uid://v8jip0obp2g8"
+path="res://.godot/imported/TARGET.gif-ea0e3f07066c945482c4b3730b9bd7ea.tres"
+
+[deps]
+
+source_file="res://image_assets/TARGET.gif"
+dest_files=["res://.godot/imported/TARGET.gif-ea0e3f07066c945482c4b3730b9bd7ea.tres"]
+
+[params]
+
+frames_per_second=30
