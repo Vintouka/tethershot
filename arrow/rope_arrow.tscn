@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" uid="uid://ddmlochmqi6u5" path="res://image_assets/ARROWROPE.png" id="2_qefqw"]
 
 [node name="Arrow" type="Node2D" unique_id=271648072]
+z_index = 10
+z_as_relative = false
 script = ExtResource("1_qefqw")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=1603660647]

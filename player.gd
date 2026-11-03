@@ -170,6 +170,7 @@ func _shoot():
 			_flying_arrow = arrow
 			_flying_trail = trail
 			arrow.stuck.connect(_on_rope_arrow_stuck.bind(trail))
+			trail.snapped.connect(_on_flying_trail_cut.bind(arrow))
 
 # Simulates the arrow step by step, exactly as the Arrow script does
 func _update_aim_line():
@@ -377,6 +378,11 @@ func _release_drop_through():
 
 # Called by any projectile that hits the player
 func hit_by_projectile(_projectile):
+	die()
+
+
+# Kills the player and restarts the level. Arrows, spikes and any other hazard end up here.
+func die() -> void:
 	if _dead:
 		return
 	_dead = true
@@ -511,21 +517,28 @@ func _on_rope_arrow_stuck(arrow: Arrow, _target, trail = null):
 
 	# 1st rope arrow: tether the player to where it landed
 	release_tether()
+	if not is_instance_valid(trail) or trail.is_queued_for_deletion():
+		return   # the rope was cut in flight (see _on_flying_trail_cut): nothing to tether to
 	_anchor_arrow = arrow
-	if is_instance_valid(trail):
-		# Keep the rope that was trailing the arrow: it already knows the way around corners
-		trail.node_b = arrow.get_rope_anchor()
-		trail.lock_in(tether_slack)
-		_player_rope = trail
-	else:
-		_player_rope = Rope.create(self, arrow.get_rope_anchor(), tether_slack)
+	# Keep the rope that was trailing the arrow: it already knows the way around corners
+	trail.node_b = arrow.get_rope_anchor()
+	trail.lock_in(tether_slack)
+	_player_rope = trail
+
+
+# The rope between the player and a flying rope arrow was cut (by a torch or another arrow). That
+# arrow no longer drags a rope: it lands as an ordinary arrow, and the next rope arrow is a first one again.
+func _on_flying_trail_cut(arrow) -> void:
+	if arrow == _flying_arrow:
+		_flying_arrow = null
+		_flying_trail = null
 
 
 # One of two arrows that were in the air together has landed. The visual rope between them
 # switches that end to the landing spot, and turns real once both have landed.
 func _on_linked_arrow_stuck(arrow: Arrow, _target, link, is_first: bool):
-	if not is_instance_valid(link):
-		return   # one of the arrows never landed, so the rope already removed itself
+	if not is_instance_valid(link) or link.is_queued_for_deletion():
+		return   # one of the arrows never landed, or the rope was cut in flight
 	if is_first:
 		link.node_a = arrow.get_rope_anchor()
 	else:
@@ -548,8 +561,7 @@ func _on_second_arrow_stuck(arrow: Arrow, _target, anchor, trail):
 		if is_instance_valid(trail):
 			trail.queue_free()
 		return   # the 1st arrow is gone, so there's nothing to tie to
-	if is_instance_valid(trail):
+	if is_instance_valid(trail) and not trail.is_queued_for_deletion():
 		trail.node_b = arrow.get_rope_anchor()
 		trail.lock_in()
-	else:
-		Rope.create(arrow.get_rope_anchor(), anchor.get_rope_anchor())
+	# else: the rope was cut while this arrow was in the air, so it lands without one

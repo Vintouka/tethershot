@@ -48,8 +48,13 @@ func _physics_process(_delta: float) -> void:
 		for rope in ropes:
 			if not is_instance_valid(rope):
 				continue
-			if rope.trailing:
-				continue   # visual-only ropes behind flying arrows can't be cut
+			if rope.is_queued_for_deletion():
+				continue   # (already cut this frame)
+
+			# A rope trailing a flying arrow can be cut too, but never by the arrow it is tied to
+			# (that arrow's tip sweeps across its own rope right behind it)
+			if _is_end_of(arrow, rope):
+				continue
 
 			var points := rope._visual
 
@@ -91,6 +96,16 @@ func _physics_process(_delta: float) -> void:
 		if not active_ids.has(id):
 			previous_positions.erase(id)
 			pending_arrows.erase(id)
+
+
+# True if one end of the rope is tied to this arrow (the end is the arrow or its rope anchor)
+func _is_end_of(arrow: Arrow, rope: Rope) -> bool:
+	for end in [rope.node_a, rope.node_b]:
+		if not is_instance_valid(end):
+			continue
+		if end == arrow or end.get_parent() == arrow:
+			return true
+	return false
 
 
 func _find_objects(
