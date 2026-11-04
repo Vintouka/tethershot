@@ -7,6 +7,7 @@
 size = Vector2(64, 12)
 
 [node name="PressurePlate" type="Area2D" unique_id=571594596]
+z_index = 1
 collision_layer = 0
 script = ExtResource("1_plate")
 

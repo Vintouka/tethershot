@@ -1,12 +1,16 @@
 [gd_scene format=4 uid="uid://nhjdtlkfpkjv"]
 
 [ext_resource type="PackedScene" uid="uid://dr7wejpeqves4" path="res://levels/base_level.tscn" id="1_ty3hu"]
-[ext_resource type="PackedScene" uid="uid://bpcgx78ab7no7" path="res://arrow_target.tscn" id="2_mckh2"]
-[ext_resource type="PackedScene" uid="uid://b550nt7nqyyeq" path="res://lever.tscn" id="3_81a5f"]
-[ext_resource type="PackedScene" uid="uid://xsdjx7dau1v1" path="res://pressure_plate.tscn" id="4_gg43x"]
-[ext_resource type="PackedScene" path="res://door.tscn" id="6_cg8v6"]
-[ext_resource type="PackedScene" uid="uid://bhklt1pnfna8o" path="res://arrow_shooter.tscn" id="6_kjd3d"]
-[ext_resource type="PackedScene" uid="uid://dl6n7l2btv0qi" path="res://torch.tscn" id="7_j0sdw"]
+[ext_resource type="PackedScene" uid="uid://bpcgx78ab7no7" path="res://objects/arrow_target.tscn" id="2_mckh2"]
+[ext_resource type="PackedScene" uid="uid://b550nt7nqyyeq" path="res://objects/lever.tscn" id="3_81a5f"]
+[ext_resource type="PackedScene" uid="uid://xsdjx7dau1v1" path="res://objects/pressure_plate.tscn" id="4_gg43x"]
+[ext_resource type="PackedScene" path="res://objects/door.tscn" id="6_cg8v6"]
+[ext_resource type="PackedScene" uid="uid://bhklt1pnfna8o" path="res://objects/arrow_shooter.tscn" id="6_kjd3d"]
+[ext_resource type="PackedScene" uid="uid://dl6n7l2btv0qi" path="res://objects/torch.tscn" id="7_j0sdw"]
+[ext_resource type="PackedScene" uid="uid://jnov3rlo5smm" path="res://objects/pushable_block.tscn" id="8_5dxk1"]
+[ext_resource type="PackedScene" uid="uid://o27idb0yj8no" path="res://objects/stone_platform.tscn" id="9_kjd3d"]
+[ext_resource type="PackedScene" uid="uid://b445lraqfiv32" path="res://objects/wood_platform.tscn" id="10_qdeet"]
+[ext_resource type="PackedScene" path="res://objects/explosive_barrel.tscn" id="11_kjd3d"]
 
 [node name="BaseLevel" unique_id=1459637001 instance=ExtResource("1_ty3hu")]
 
@@ -31,27 +35,59 @@ triggers = [NodePath("../ArrowTarget")]
 [node name="ArrowTarget" parent="." index="5" unique_id=323458976 instance=ExtResource("2_mckh2")]
 position = Vector2(736, -128)
 
-[node name="Lever" parent="." index="6" unique_id=1154736153 instance=ExtResource("3_81a5f")]
-position = Vector2(240, -64)
+[node name="PressurePlate" parent="." index="6" unique_id=571594596 instance=ExtResource("4_gg43x")]
+position = Vector2(672, -272)
 
-[node name="PressurePlate" parent="." index="7" unique_id=571594596 instance=ExtResource("4_gg43x")]
-position = Vector2(384, -48)
-
-[node name="ArrowShooter" parent="." index="8" unique_id=1729186512 node_paths=PackedStringArray("triggers") instance=ExtResource("6_kjd3d")]
-position = Vector2(16, -336)
+[node name="ArrowShooter" parent="." index="7" unique_id=1729186512 node_paths=PackedStringArray("triggers") instance=ExtResource("6_kjd3d")]
+position = Vector2(336, -592)
 interval = 2.0
 arrow_gravity_scale = 0.5
 triggers = [NodePath("../Lever")]
 
-[node name="Door" parent="." index="9" unique_id=740890536 node_paths=PackedStringArray("triggers") instance=ExtResource("6_cg8v6")]
+[node name="Torch" parent="." index="8" unique_id=216253575 instance=ExtResource("7_j0sdw")]
+position = Vector2(432, -288)
+glow_offset = Vector2(0, -12)
+
+[node name="Player" parent="." index="9" unique_id=448157502]
+aim_dash = 6.0
+aim_gap = 6.0
+aim_alpha = 0.5
+arrow_speed = 2000.0
+min_arrow_speed = 300.0
+full_speed_distance = 500.0
+preview_time = 1.0
+rope_mass = 1.0
+swing_accel = 700.0
+swing_drag = 0.25
+pickup_range = 48.0
+drop_through_delay = 0.25
+
+[node name="Door" parent="." index="10" unique_id=740890536 node_paths=PackedStringArray("triggers") instance=ExtResource("6_cg8v6")]
 position = Vector2(272, -176)
 triggers = [NodePath("../ArrowTarget")]
 open_side = 0
 
-[node name="Torch" parent="." index="10" unique_id=216253575 instance=ExtResource("7_j0sdw")]
-position = Vector2(432, -288)
-glow = true
-glow_color = Color(1, 0.62, 0.25, 1)
-glow_strength = 0.55
-glow_flicker = 0.15
-glow_offset = Vector2(0, -12)
+[node name="Lever" parent="." index="11" unique_id=1154736153 instance=ExtResource("3_81a5f")]
+position = Vector2(240, -64)
+
+[node name="PushableBlock2" parent="." index="12" unique_id=258525346 instance=ExtResource("8_5dxk1")]
+position = Vector2(320, -512)
+substance = 1
+
+[node name="StonePlatform" parent="." index="13" unique_id=1238144435 instance=ExtResource("9_kjd3d")]
+position = Vector2(1136, -256)
+rotation = -0.06799735
+size_tiles = Vector2i(7, 2)
+
+[node name="WoodPlatform" parent="." index="14" unique_id=2087536384 instance=ExtResource("10_qdeet")]
+position = Vector2(992, -560)
+size_tiles = Vector2i(8, 1)
+
+[node name="ExplosiveBarrel2" parent="." index="15" unique_id=2134364461 instance=ExtResource("11_kjd3d")]
+position = Vector2(352, -384)
+
+[node name="ExplosiveBarrel3" parent="." index="16" unique_id=1854694678 instance=ExtResource("11_kjd3d")]
+position = Vector2(512, -288)
+
+[node name="ExplosiveBarrel4" parent="." index="17" unique_id=1154223406 instance=ExtResource("11_kjd3d")]
+position = Vector2(1184, -160)

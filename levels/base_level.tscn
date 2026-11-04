@@ -8,7 +8,7 @@
 [ext_resource type="Script" uid="uid://crvh1qjkyqunq" path="res://levels/background.gd" id="3_63c5o"]
 [ext_resource type="Shader" uid="uid://4sat1q1byccl" path="res://levels/solid_wall.gdshader" id="3_p5284"]
 [ext_resource type="Script" uid="uid://bplfbt6rgn558" path="res://levels/terrain.gd" id="3_satuh"]
-[ext_resource type="PackedScene" uid="uid://dx3v1vyh371gw" path="res://level_goal.tscn" id="8_0rg8l"]
+[ext_resource type="PackedScene" uid="uid://dx3v1vyh371gw" path="res://objects/level_goal.tscn" id="8_0rg8l"]
 [ext_resource type="Texture2D" uid="uid://c25rg40qn5hg5" path="res://image_assets/SpikesUp.png" id="8_dx6c5"]
 [ext_resource type="Script" uid="uid://c56le13gaxwip" path="res://levels/spike_layer.gd" id="8_n8wy4"]
 
@@ -98,3 +98,15 @@ collision_layer = 1
 
 [node name="Player" parent="." unique_id=448157502 instance=ExtResource("1_ew5uy")]
 position = Vector2(113, -114)
+aim_dash = null
+aim_gap = null
+aim_alpha = null
+arrow_speed = null
+min_arrow_speed = null
+full_speed_distance = null
+preview_time = null
+rope_mass = null
+swing_accel = null
+swing_drag = null
+pickup_range = null
+drop_through_delay = null

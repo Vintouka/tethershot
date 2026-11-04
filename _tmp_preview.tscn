@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://c1ccdmxdjy7dx"]
+
+[ext_resource type="Texture2D" uid="uid://cqa2g0v72svix" path="res://image_assets/2x2stoneblock.png" id="1_kjm5e"]
+[ext_resource type="Texture2D" uid="uid://co1um1bdq5bco" path="res://image_assets/2x2woodblock.png" id="2_a3ejs"]
+
+[node name="Preview" type="Node2D" unique_id=170359172]
+
+[node name="Stone" type="Sprite2D" parent="." unique_id=490080582]
+texture_filter = 1
+scale = Vector2(4, 4)
+texture = ExtResource("1_kjm5e")
+centered = false
+
+[node name="Wood" type="Sprite2D" parent="." unique_id=1004245641]
+texture_filter = 1
+position = Vector2(400, 0)
+scale = Vector2(4, 4)
+texture = ExtResource("2_a3ejs")
+centered = false

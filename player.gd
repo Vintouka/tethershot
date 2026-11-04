@@ -109,7 +109,39 @@ func _physics_process(delta):
 		velocity.x *= maxf(1.0 - swing_drag * delta, 0.0)
 
 	move_and_slide()
+	_push_bodies(direction, delta)
 
+
+# Pushing: walking sideways into a physics object (PushableBlock, PhysicsPlatform...) shoves it. CharacterBody2D never moves
+# a RigidBody2D by itself, so every object the player slid into this frame is asked to push() (its own script decides how
+# fast, by what it is made of). Only side hits count, so standing on top of an object pushes nothing.
+func _push_bodies(direction: float, delta: float) -> void:
+	if _dead or is_zero_approx(direction):
+		return
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var body := hit.get_collider() as Node
+		if body == null or not body.has_method(&"push"):
+			continue
+		var normal := hit.get_normal()
+		if absf(normal.x) > 0.7 and signf(-normal.x) == signf(direction):
+			body.push(direction, delta)
+
+	if arrow_scene == null:
+		return
+
+	if Input.is_action_just_pressed("shoot"):
+		_aiming = true
+
+	if not _aiming:
+		return
+
+	if Input.is_action_just_released("shoot"):
+		_shoot()
+		_aiming = false
+		aim_line.clear_points()
+	else:
+		_update_aim_line()
 
 func _handle_aiming():
 	if arrow_scene == null:
@@ -127,7 +159,7 @@ func _handle_aiming():
 		aim_line.clear_points()
 	else:
 		_update_aim_line()
-
+		
 
 func _aim_direction() -> Vector2:
 	return (get_global_mouse_position() - global_position).normalized()
