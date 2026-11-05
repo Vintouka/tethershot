@@ -11,6 +11,21 @@
 [ext_resource type="PackedScene" uid="uid://o27idb0yj8no" path="res://objects/stone_platform.tscn" id="9_kjd3d"]
 [ext_resource type="PackedScene" uid="uid://b445lraqfiv32" path="res://objects/wood_platform.tscn" id="10_qdeet"]
 [ext_resource type="PackedScene" path="res://objects/explosive_barrel.tscn" id="11_kjd3d"]
+[ext_resource type="PackedScene" path="res://objects/track.tscn" id="12_qdeet"]
+
+[sub_resource type="Curve2D" id="Curve2D_qdeet"]
+resource_local_to_scene = true
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 200, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve2D" id="Curve2D_y72ps"]
+resource_local_to_scene = true
+_data = {
+"points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 22, 0, 0, 0, 0, 121, -75, 0, 0, 0, 0, 213, -33)
+}
+point_count = 4
 
 [node name="BaseLevel" unique_id=1459637001 instance=ExtResource("1_ty3hu")]
 
@@ -39,7 +54,7 @@ position = Vector2(736, -128)
 position = Vector2(672, -272)
 
 [node name="ArrowShooter" parent="." index="7" unique_id=1729186512 node_paths=PackedStringArray("triggers") instance=ExtResource("6_kjd3d")]
-position = Vector2(336, -592)
+position = Vector2(1040, -496)
 interval = 2.0
 arrow_gravity_scale = 0.5
 triggers = [NodePath("../Lever")]
@@ -90,4 +105,15 @@ position = Vector2(352, -384)
 position = Vector2(512, -288)
 
 [node name="ExplosiveBarrel4" parent="." index="17" unique_id=1154223406 instance=ExtResource("11_kjd3d")]
-position = Vector2(1184, -160)
+position = Vector2(528, -600)
+snap_to_grid = false
+
+[node name="Track" parent="." index="18" unique_id=859171352 instance=ExtResource("12_qdeet")]
+position = Vector2(524, -710)
+curve = SubResource("Curve2D_qdeet")
+
+[node name="Track2" parent="." index="19" unique_id=556754382 node_paths=PackedStringArray("platform") instance=ExtResource("12_qdeet")]
+position = Vector2(528, -600)
+curve = SubResource("Curve2D_y72ps")
+platform = NodePath("../ExplosiveBarrel4")
+always_active = true

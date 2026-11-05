@@ -85,6 +85,28 @@ enum Mode { SHUTTLE, ACTIVE_FORWARD, DUAL_TRIGGER }
 		align_offset_degrees = value
 		_dirty = true
 
+@export_group("Appearance")
+## Draws the track as a visible rail (in the editor and in the game).
+@export var show_path := true:
+	set(value):
+		show_path = value
+		queue_redraw()
+## Total thickness of the rail in pixels (4 tile pixels x 4 = 16).
+@export_range(2.0, 64.0, 1.0, "suffix:px") var path_width := 16.0:
+	set(value):
+		path_width = value
+		queue_redraw()
+## Colour of the outer edge of the rail.
+@export var path_edge_color := Color(0.25, 0.25, 0.25):
+	set(value):
+		path_edge_color = value
+		queue_redraw()
+## Colour of the inner part of the rail (the middle half of its thickness).
+@export var path_core_color := Color(0.0, 0.0, 0.0):
+	set(value):
+		path_core_color = value
+		queue_redraw()
+
 @export_group("Loop")
 ## Joins the end of the track back onto its start (the same as the Close Curve button in the 2D toolbar).
 @export_tool_button("Close Loop") var _close_loop_button := close_loop
@@ -341,7 +363,24 @@ func _get_configuration_warnings() -> PackedStringArray:
 
 
 func _draw() -> void:
-	if not Engine.is_editor_hint() or curve == null or track_length() <= 0.0:
+	if curve == null or track_length() <= 0.0:
+		return
+
+	# The rail itself (shown in the game too): a dark grey band with a black core half as wide,
+	# with round caps on the ends and round joints on every corner
+	if show_path:
+		var points := curve.get_baked_points()
+		if points.size() >= 2:
+			var joints := PackedVector2Array()
+			for i in curve.point_count:
+				joints.append(curve.get_point_position(i))
+			var layers := [[path_edge_color, path_width], [path_core_color, path_width * 0.5]]
+			for layer in layers:   # edge first, then the core on top of it
+				draw_polyline(points, layer[0], layer[1], false)
+				for joint in joints:
+					draw_circle(joint, layer[1] * 0.5, layer[0])
+
+	if not Engine.is_editor_hint():
 		return
 	var length := track_length()
 	var colour := Color(1.0, 0.75, 0.25)
