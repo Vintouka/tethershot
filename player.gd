@@ -50,6 +50,11 @@ var _drop_airborne := false         # true once we have actually left the floor 
 func _ready():
 	add_to_group("player")
 
+	# The player moves by script, not by friction, but the physics engine still treats a standing player as a
+	# stationary surface and applies friction against whatever it stands on. On a physics platform that dragged
+	# the platform back (it stuck, then lurched). With no contact friction, the player just rides along.
+	PhysicsServer2D.body_set_param(get_rid(), PhysicsServer2D.BODY_PARAM_FRICTION, 0.0)
+
 	aim_line = get_node_or_null("AimLine") as Line2D
 	if aim_line == null:
 		aim_line = Line2D.new()

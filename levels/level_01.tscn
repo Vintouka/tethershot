@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" uid="uid://jnov3rlo5smm" path="res://objects/pushable_block.tscn" id="8_5dxk1"]
 [ext_resource type="PackedScene" uid="uid://o27idb0yj8no" path="res://objects/stone_platform.tscn" id="9_kjd3d"]
 [ext_resource type="PackedScene" uid="uid://b445lraqfiv32" path="res://objects/wood_platform.tscn" id="10_qdeet"]
-[ext_resource type="PackedScene" path="res://objects/explosive_barrel.tscn" id="11_kjd3d"]
+[ext_resource type="PackedScene" uid="uid://bwu7fike2iise" path="res://objects/explosive_barrel.tscn" id="11_kjd3d"]
 [ext_resource type="PackedScene" path="res://objects/track.tscn" id="12_qdeet"]
 
 [sub_resource type="Curve2D" id="Curve2D_qdeet"]

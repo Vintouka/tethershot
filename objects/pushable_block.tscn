@@ -2,13 +2,14 @@
 
 [ext_resource type="Script" uid="uid://c6ffpmqwf5ex3" path="res://pushable_block.gd" id="1_c7niy"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_dt1li"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_sshu2"]
 size = Vector2(64, 64)
 
 [node name="PushableBlock" type="RigidBody2D" unique_id=220761023]
-lock_rotation = true
+can_sleep = false
 continuous_cd = 1
+angular_damp = 1.0
 script = ExtResource("1_c7niy")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=781681380]
-shape = SubResource("RectangleShape2D_dt1li")
+shape = SubResource("RectangleShape2D_sshu2")

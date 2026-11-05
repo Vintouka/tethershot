@@ -1,16 +1,17 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://bwu7fike2iise"]
 
-[ext_resource type="Script" path="res://explosive_barrel.gd" id="1_barrel"]
+[ext_resource type="Script" uid="uid://c0b6pb3t12ifr" path="res://explosive_barrel.gd" id="1_barrel"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_barrel"]
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_02pgy"]
 size = Vector2(52, 60)
 
-[node name="ExplosiveBarrel" type="RigidBody2D"]
-lock_rotation = true
+[node name="ExplosiveBarrel" type="RigidBody2D" unique_id=350079189]
+can_sleep = false
 continuous_cd = 1
+angular_damp = 1.0
 script = ExtResource("1_barrel")
 substance = 1
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1896597301]
 position = Vector2(-2, 2)
-shape = SubResource("RectangleShape2D_barrel")
+shape = SubResource("RectangleShape2D_02pgy")
