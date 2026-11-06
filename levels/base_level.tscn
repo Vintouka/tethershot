@@ -71,7 +71,7 @@ script = ExtResource("1_6w4ab")
 
 [node name="CameraBounds" type="TileMapLayer" parent="." unique_id=1178630818 groups=["level_bounds"]]
 modulate = Color(1, 1, 1, 0.29803923)
-z_index = -3
+z_index = 5
 tile_set = SubResource("TileSet_p5284")
 script = ExtResource("2_maq6b")
 
@@ -100,15 +100,3 @@ collision_layer = 1
 
 [node name="Player" parent="." unique_id=448157502 instance=ExtResource("1_ew5uy")]
 position = Vector2(113, -114)
-aim_dash = null
-aim_gap = null
-aim_alpha = null
-arrow_speed = null
-min_arrow_speed = null
-full_speed_distance = null
-preview_time = null
-rope_mass = null
-swing_accel = null
-swing_drag = null
-pickup_range = null
-drop_through_delay = null

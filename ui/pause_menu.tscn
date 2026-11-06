@@ -1,0 +1,87 @@
+[gd_scene format=3 uid="uid://d4ev2fpxyw3e3"]
+
+[ext_resource type="Script" uid="uid://1e0bdfeowfa0" path="res://ui/pause_menu.gd" id="1_fob5h"]
+[ext_resource type="Theme" uid="uid://bjp5smebn2k3e" path="res://ui/menu_theme.tres" id="2_avurv"]
+[ext_resource type="PackedScene" uid="uid://crq05yt7qa8q2" path="res://ui/settings_menu.tscn" id="3_npydk"]
+
+[node name="PauseMenu" type="CanvasLayer" unique_id=1255462206]
+process_mode = 3
+layer = 50
+script = ExtResource("1_fob5h")
+
+[node name="UI" type="Control" parent="." unique_id=893622]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = ExtResource("2_avurv")
+
+[node name="Dim" type="ColorRect" parent="UI" unique_id=1837690297]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.627451)
+
+[node name="PausePanel" type="CenterContainer" parent="UI" unique_id=369907570]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Panel" type="PanelContainer" parent="UI/PausePanel" unique_id=2010759013]
+layout_mode = 2
+
+[node name="Margin" type="MarginContainer" parent="UI/PausePanel/Panel" unique_id=1178832447]
+layout_mode = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 36
+
+[node name="Column" type="VBoxContainer" parent="UI/PausePanel/Panel/Margin" unique_id=1133111938]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="UI/PausePanel/Panel/Margin/Column" unique_id=64741478]
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "Paused"
+horizontal_alignment = 1
+
+[node name="ResumeButton" type="Button" parent="UI/PausePanel/Panel/Margin/Column" unique_id=446689706]
+custom_minimum_size = Vector2(360, 64)
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "Resume"
+
+[node name="RestartButton" type="Button" parent="UI/PausePanel/Panel/Margin/Column" unique_id=612040672]
+custom_minimum_size = Vector2(360, 64)
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "Restart Level"
+
+[node name="SettingsButton" type="Button" parent="UI/PausePanel/Panel/Margin/Column" unique_id=1760081045]
+custom_minimum_size = Vector2(360, 64)
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "Settings"
+
+[node name="LevelSelectButton" type="Button" parent="UI/PausePanel/Panel/Margin/Column" unique_id=625214286]
+custom_minimum_size = Vector2(360, 64)
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "Level Select"
+
+[node name="MainMenuButton" type="Button" parent="UI/PausePanel/Panel/Margin/Column" unique_id=400083005]
+custom_minimum_size = Vector2(360, 64)
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "Main Menu"
+
+[node name="SettingsMenu" parent="UI" unique_id=312399480 instance=ExtResource("3_npydk")]
+layout_mode = 1
+grow_horizontal = 2
+grow_vertical = 2

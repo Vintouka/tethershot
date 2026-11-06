@@ -63,20 +63,6 @@ triggers = [NodePath("../Lever")]
 position = Vector2(432, -288)
 glow_offset = Vector2(0, -12)
 
-[node name="Player" parent="." index="9" unique_id=448157502]
-aim_dash = 6.0
-aim_gap = 6.0
-aim_alpha = 0.5
-arrow_speed = 2000.0
-min_arrow_speed = 300.0
-full_speed_distance = 500.0
-preview_time = 1.0
-rope_mass = 1.0
-swing_accel = 700.0
-swing_drag = 0.25
-pickup_range = 48.0
-drop_through_delay = 0.25
-
 [node name="Door" parent="." index="10" unique_id=740890536 node_paths=PackedStringArray("triggers") instance=ExtResource("6_cg8v6")]
 position = Vector2(272, -176)
 triggers = [NodePath("../ArrowTarget")]
@@ -86,8 +72,9 @@ open_side = 0
 position = Vector2(240, -64)
 
 [node name="PushableBlock2" parent="." index="12" unique_id=258525346 instance=ExtResource("8_5dxk1")]
-position = Vector2(320, -512)
+position = Vector2(594.9944, -710)
 substance = 1
+snap_to_grid = false
 
 [node name="StonePlatform" parent="." index="13" unique_id=1238144435 instance=ExtResource("9_kjd3d")]
 position = Vector2(1136, -256)
@@ -108,9 +95,11 @@ position = Vector2(512, -288)
 position = Vector2(528, -600)
 snap_to_grid = false
 
-[node name="Track" parent="." index="18" unique_id=859171352 instance=ExtResource("12_qdeet")]
+[node name="Track" parent="." index="18" unique_id=859171352 node_paths=PackedStringArray("platform") instance=ExtResource("12_qdeet")]
 position = Vector2(524, -710)
 curve = SubResource("Curve2D_qdeet")
+platform = NodePath("../PushableBlock2")
+always_active = true
 
 [node name="Track2" parent="." index="19" unique_id=556754382 node_paths=PackedStringArray("platform") instance=ExtResource("12_qdeet")]
 position = Vector2(528, -600)

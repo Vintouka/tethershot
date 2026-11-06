@@ -1,0 +1,216 @@
+[gd_resource type="Theme" format=3]
+
+; ---- Plain Button (Back, Wipe, Yes/No) and OptionButton ----
+
+[sub_resource type="StyleBoxFlat" id="btn_normal"]
+bg_color = Color(0.18, 0.23, 0.34, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="btn_hover"]
+bg_color = Color(0.26, 0.34, 0.52, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="btn_pressed"]
+bg_color = Color(0.12, 0.16, 0.26, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="btn_disabled"]
+bg_color = Color(0.14, 0.15, 0.19, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 20.0
+content_margin_top = 10.0
+content_margin_right = 20.0
+content_margin_bottom = 10.0
+
+; ---- Keyboard / gamepad focus outline (shared) ----
+
+[sub_resource type="StyleBoxFlat" id="focus_ring"]
+draw_center = false
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.85, 0.4, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+; ---- MainMenuButton: Play / Settings / Quit / Resume / Level Select ----
+
+[sub_resource type="StyleBoxFlat" id="menu_normal"]
+bg_color = Color(0.2, 0.28, 0.45, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="menu_hover"]
+bg_color = Color(0.3, 0.42, 0.68, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="menu_pressed"]
+bg_color = Color(0.14, 0.2, 0.34, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="menu_disabled"]
+bg_color = Color(0.14, 0.15, 0.19, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+; ---- LevelSlotButton: one level in level select ----
+
+[sub_resource type="StyleBoxFlat" id="slot_normal"]
+bg_color = Color(0.22, 0.3, 0.46, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="slot_hover"]
+bg_color = Color(0.32, 0.44, 0.7, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="slot_pressed"]
+bg_color = Color(0.15, 0.21, 0.35, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="slot_disabled"]
+bg_color = Color(0.13, 0.14, 0.18, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+; ---- NavArrowButton: level select page arrows ----
+
+[sub_resource type="StyleBoxFlat" id="arrow_normal"]
+bg_color = Color(0.85, 0.62, 0.22, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="arrow_hover"]
+bg_color = Color(0.95, 0.74, 0.32, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="arrow_pressed"]
+bg_color = Color(0.65, 0.46, 0.15, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+[sub_resource type="StyleBoxFlat" id="arrow_disabled"]
+bg_color = Color(0.3, 0.28, 0.25, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+
+; ---- Panels and the "level completed" marker ----
+
+[sub_resource type="StyleBoxFlat" id="panel_bg"]
+bg_color = Color(0.1, 0.12, 0.17, 0.97)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+
+[sub_resource type="StyleBoxFlat" id="completed_dot"]
+bg_color = Color(0.35, 0.8, 0.45, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[resource]
+default_font_size = 24
+Button/colors/font_color = Color(0.92, 0.94, 0.98, 1)
+Button/colors/font_disabled_color = Color(0.45, 0.47, 0.53, 1)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(0.8, 0.84, 0.92, 1)
+Button/font_sizes/font_size = 24
+Button/styles/disabled = SubResource("btn_disabled")
+Button/styles/focus = SubResource("focus_ring")
+Button/styles/hover = SubResource("btn_hover")
+Button/styles/normal = SubResource("btn_normal")
+Button/styles/pressed = SubResource("btn_pressed")
+OptionButton/colors/font_color = Color(0.92, 0.94, 0.98, 1)
+OptionButton/colors/font_hover_color = Color(1, 1, 1, 1)
+OptionButton/colors/font_disabled_color = Color(0.45, 0.47, 0.53, 1)
+OptionButton/styles/disabled = SubResource("btn_disabled")
+OptionButton/styles/focus = SubResource("focus_ring")
+OptionButton/styles/hover = SubResource("btn_hover")
+OptionButton/styles/normal = SubResource("btn_normal")
+OptionButton/styles/pressed = SubResource("btn_pressed")
+PanelContainer/styles/panel = SubResource("panel_bg")
+MainMenuButton/base_type = &"Button"
+MainMenuButton/font_sizes/font_size = 36
+MainMenuButton/styles/disabled = SubResource("menu_disabled")
+MainMenuButton/styles/hover = SubResource("menu_hover")
+MainMenuButton/styles/normal = SubResource("menu_normal")
+MainMenuButton/styles/pressed = SubResource("menu_pressed")
+LevelSlotButton/base_type = &"Button"
+LevelSlotButton/font_sizes/font_size = 44
+LevelSlotButton/styles/disabled = SubResource("slot_disabled")
+LevelSlotButton/styles/hover = SubResource("slot_hover")
+LevelSlotButton/styles/normal = SubResource("slot_normal")
+LevelSlotButton/styles/pressed = SubResource("slot_pressed")
+NavArrowButton/base_type = &"Button"
+NavArrowButton/colors/font_color = Color(0.1, 0.1, 0.12, 1)
+NavArrowButton/colors/font_hover_color = Color(0.05, 0.05, 0.07, 1)
+NavArrowButton/colors/font_pressed_color = Color(0.1, 0.1, 0.12, 1)
+NavArrowButton/font_sizes/font_size = 56
+NavArrowButton/styles/disabled = SubResource("arrow_disabled")
+NavArrowButton/styles/hover = SubResource("arrow_hover")
+NavArrowButton/styles/normal = SubResource("arrow_normal")
+NavArrowButton/styles/pressed = SubResource("arrow_pressed")
+TitleLabel/base_type = &"Label"
+TitleLabel/colors/font_color = Color(0.96, 0.97, 1, 1)
+TitleLabel/font_sizes/font_size = 64
+CompletedMark/base_type = &"Panel"
+CompletedMark/styles/panel = SubResource("completed_dot")

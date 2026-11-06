@@ -1,0 +1,66 @@
+[gd_scene format=3 uid="uid://cjln71ku6smi0"]
+
+[ext_resource type="Theme" uid="uid://bjp5smebn2k3e" path="res://ui/menu_theme.tres" id="1_wk0pr"]
+[ext_resource type="Script" uid="uid://qhl1gngo3e8h" path="res://ui/main_menu.gd" id="2_rmr83"]
+[ext_resource type="PackedScene" uid="uid://crq05yt7qa8q2" path="res://ui/settings_menu.tscn" id="3_8uxxo"]
+
+[node name="MainMenu" type="Control" unique_id=82713120]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("1_wk0pr")
+script = ExtResource("2_rmr83")
+
+[node name="Background" type="ColorRect" parent="." unique_id=675195010]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.08627451, 0.101960786, 0.14901961, 1)
+
+[node name="Menu" type="CenterContainer" parent="." unique_id=1278751099]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Column" type="VBoxContainer" parent="Menu" unique_id=1996521492]
+layout_mode = 2
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="Menu/Column" unique_id=736797820]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9607843, 0.72156864, 0.2509804, 1)
+theme_override_font_sizes/font_size = 84
+text = "TETHERSHOT"
+horizontal_alignment = 1
+
+[node name="Spacer" type="Control" parent="Menu/Column" unique_id=1394942272]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+
+[node name="PlayButton" type="Button" parent="Menu/Column" unique_id=334452912]
+custom_minimum_size = Vector2(360, 72)
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "Play"
+
+[node name="SettingsButton" type="Button" parent="Menu/Column" unique_id=578511259]
+custom_minimum_size = Vector2(360, 72)
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "Settings"
+
+[node name="QuitButton" type="Button" parent="Menu/Column" unique_id=1230073934]
+custom_minimum_size = Vector2(360, 72)
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "Quit Game"
+
+[node name="SettingsMenu" parent="." unique_id=312399480 instance=ExtResource("3_8uxxo")]
+layout_mode = 1
+grow_horizontal = 2
+grow_vertical = 2
