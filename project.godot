@@ -22,6 +22,7 @@ _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 SaveData="*res://autoload/save_data.gd"
 GameSettings="*res://autoload/game_settings.gd"
 GameManager="*res://autoload/game_manager.gd"
+UIFocusVisibility="*res://autoload/ui_focus_visibility.gd"
 
 [display]
 

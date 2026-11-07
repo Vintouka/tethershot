@@ -8,9 +8,10 @@ signal scene_changing
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const LEVEL_SELECT_SCENE := "res://ui/level_select.tscn"
 const PAUSE_MENU_SCENE := "res://ui/pause_menu.tscn"
+const LEVEL_COMPLETE_SCENE := "res://ui/level_complete.tscn"
 
 ## Number of levels planned. Level select builds its pages from this.
-const TOTAL_LEVELS := 20
+const TOTAL_LEVELS := 16
 ## Level N lives at this path. Levels whose scene doesn't exist yet show as disabled in level select.
 const LEVEL_PATH_FORMAT := "res://levels/level_%02d.tscn"
 
@@ -18,15 +19,47 @@ const LEVEL_PATH_FORMAT := "res://levels/level_%02d.tscn"
 var last_started_level: int = 0
 
 var _level_number_regex := RegEx.new()
+var _level_complete: Node  # the "Level Complete" overlay, see ui/level_complete.gd
 
 
 func _ready() -> void:
+	_bind_move_actions_to_ui_navigation()
 	_level_number_regex.compile("level_(\\d+)\\.tscn$")
 	var pause_scene := load(PAUSE_MENU_SCENE) as PackedScene
 	if pause_scene:
 		add_child(pause_scene.instantiate())
 	else:
 		push_error("GameManager: could not load %s" % PAUSE_MENU_SCENE)
+	var complete_scene := load(LEVEL_COMPLETE_SCENE) as PackedScene
+	if complete_scene:
+		_level_complete = complete_scene.instantiate()
+		add_child(_level_complete)
+	else:
+		push_error("GameManager: could not load %s" % LEVEL_COMPLETE_SCENE)
+
+
+## True while the "Level Complete" overlay is showing (the pause menu must not open over it).
+func is_level_complete_open() -> bool:
+	return _level_complete != null and _level_complete.is_open()
+
+
+## Lets the gameplay movement actions drive UI navigation too, so WASD (or whatever move_* is
+## bound to) moves the selection through menus, level select and settings exactly like the
+## arrow keys. Copies the bindings at startup, so rebinding move_* later carries over.
+func _bind_move_actions_to_ui_navigation() -> void:
+	var pairs := {
+		&"move_left": &"ui_left",
+		&"move_right": &"ui_right",
+		&"move_up": &"ui_up",
+		&"move_down": &"ui_down",
+	}
+	for move_action: StringName in pairs:
+		var ui_action: StringName = pairs[move_action]
+		if not InputMap.has_action(move_action) or not InputMap.has_action(ui_action):
+			continue
+		for event in InputMap.action_get_events(move_action):
+			if not InputMap.action_has_event(ui_action, event):
+				InputMap.action_add_event(ui_action, event)
 
 
 func get_level_path(level: int) -> String:
@@ -35,6 +68,13 @@ func get_level_path(level: int) -> String:
 
 func level_exists(level: int) -> bool:
 	return ResourceLoader.exists(get_level_path(level))
+
+
+## Level 1 is always open; every other level opens once the level before it is completed.
+func is_level_unlocked(level: int) -> bool:
+	if level <= 1:
+		return true
+	return get_node("/root/SaveData").is_completed(level - 1)
 
 
 ## True while a level (any scene that inherits BaseLevel) is the running scene.
@@ -63,6 +103,9 @@ func start_level(level: int) -> void:
 	if not level_exists(level):
 		push_warning("GameManager: level %d does not exist yet." % level)
 		return
+	if not is_level_unlocked(level):
+		push_warning("GameManager: level %d is locked until level %d is completed." % [level, level - 1])
+		return
 	last_started_level = level
 	_change_scene(get_level_path(level))
 
@@ -73,7 +116,8 @@ func restart_level() -> void:
 	get_tree().reload_current_scene()
 
 
-## Called by BaseLevel when the player reaches the goal.
+## Called by BaseLevel when the player reaches the goal. Records the clear and shows the
+## "Level Complete" overlay (Next Level / Level Select / Main Menu).
 func on_level_completed() -> void:
 	var level := get_current_level_number()
 	if level > 0:
@@ -81,7 +125,10 @@ func on_level_completed() -> void:
 		# even before the editor has registered the autoload.
 		get_node("/root/SaveData").mark_completed(level)
 		last_started_level = level
-		go_to_level_select()
+		if _level_complete != null:
+			_level_complete.show_for_level(level)
+		else:
+			go_to_level_select()
 	else:
 		# A level opened directly (not as level_NN.tscn) just restarts.
 		restart_level()

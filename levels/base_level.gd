@@ -14,7 +14,7 @@ func _ready() -> void:
 
 func complete_level() -> void:
 	level_completed.emit()
-	# GameManager records the clear in SaveData and returns to level select.
+	# GameManager records the clear in SaveData and shows the Level Complete overlay.
 	# (Autoloads are looked up by path so this script also compiles in an editor session
 	# that hasn't picked up the autoload yet.)
 	get_node("/root/GameManager").on_level_completed()

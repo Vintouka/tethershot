@@ -7,16 +7,3 @@ custom_minimum_size = Vector2(160, 140)
 theme_type_variation = &"LevelButton"
 text = "1"
 script = ExtResource("1_b6ka3")
-
-[node name="CompletedMark" type="Label" parent="." unique_id=156610445]
-visible = false
-layout_mode = 0
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -34.0
-offset_top = 10.0
-offset_right = -10.0
-offset_bottom = 55.0
-theme_override_colors/font_color = Color(0.48235294, 0.8784314, 0.48235294, 1)
-theme_override_font_sizes/font_size = 32
-text = "✓"
