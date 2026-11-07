@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://dy61mm01vvayu"]
+
+[ext_resource type="Script" uid="uid://dpaw77ox4fagv" path="res://gem.gd" id="1_rpvnd"]
+
+[node name="Gem" type="Node2D" unique_id=909504570]
+script = ExtResource("1_rpvnd")

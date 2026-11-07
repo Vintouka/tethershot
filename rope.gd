@@ -69,6 +69,10 @@ signal snapped
 @export_group("Constraint")
 ## How hard a taut rope pulls a RigidBody2D back each frame (0.1 = soft, 1 = rigid).
 @export_range(0.05, 1.0, 0.01) var stiffness := 0.3
+## Fastest a taut rope may yank a RigidBody2D to take up stretch (px/s). Without a limit, a body held back by
+## friction lets the stretch build up and is then launched all at once (a platform that sticks, then snaps forward
+## and flings whatever stands on it).
+@export_range(20.0, 2000.0, 10.0, "or_greater", "suffix:px/s") var max_correction_speed := 150.0
 
 @export_group("Terrain")
 ## The rope bends around corners it touches (like a grappling hook) and slack rope rests
@@ -100,6 +104,7 @@ var _end_b := End.new()
 var _length := 0.0
 var _started := false
 var _taut := false
+var _was_pulling := false   # true if the rope pulled on something last frame (see _wake_rigid_ends)
 var _stretch_time := 0.0
 var _piv_pos := PackedVector2Array()    # world positions of the corners the rope is bent around (from A to B)
 var _piv_sign := PackedFloat32Array()   # which way the rope bends at each corner (used to unwrap)
@@ -184,6 +189,45 @@ func get_length() -> float:
 	return _length
 
 
+# Wakes any RigidBody2D tied to this rope so gravity and contacts act on it again. Needed whenever the rope
+# stops holding a body: a body held still by a rope goes to sleep, and a sleeping body stays exactly where it is.
+func _wake_rigid_ends() -> void:
+	for e in [_end_a, _end_b]:
+		var rb := e.body as RigidBody2D
+		if rb != null and is_instance_valid(rb) and not rb.freeze:
+			rb.sleeping = false
+
+
+func _exit_tree() -> void:
+	# However the rope goes away (snapped, picked up, tether released, level change), let go of what it held
+	if _started and not trailing:
+		_release_rigid_ends()
+
+
+# Gives a rope-tied RigidBody2D its ability to sleep back (unless another rope still holds it) and wakes it
+# so it settles under gravity.
+func _release_rigid_ends() -> void:
+	var tree := get_tree()
+	for e in [_end_a, _end_b]:
+		var rb := e.body as RigidBody2D
+		if rb == null or not is_instance_valid(rb) or not rb.has_meta(&"_rope_restore_sleep"):
+			continue
+		var held_elsewhere := false
+		if tree != null:
+			for other in tree.get_nodes_in_group(&"ropes"):
+				var r := other as Rope
+				if r == null or r == self or r._dead or r.is_queued_for_deletion() or not r._started:
+					continue
+				if r._end_a.body == rb or r._end_b.body == rb:
+					held_elsewhere = true
+					break
+		if held_elsewhere:
+			continue
+		rb.remove_meta(&"_rope_restore_sleep")
+		rb.can_sleep = true
+		rb.sleeping = false
+
+
 func set_length(new_length: float) -> void:
 	_length = maxf(new_length, 0.0)
 
@@ -216,6 +260,7 @@ func snap(split_point = null) -> void:
 	if _dead:
 		return
 	_dead = true
+	_wake_rigid_ends()
 	if not Engine.is_editor_hint():
 		_spawn_remnants(split_point)
 	snapped.emit()
@@ -345,7 +390,14 @@ func _solve(delta: float) -> void:
 
 	if excess <= 0.0:
 		_stretch_time = 0.0
+		if _was_pulling:
+			# The rope was holding something up and has just gone slack (the thing pushing it moved away).
+			# A body the rope was holding still can fall asleep in mid-air, and a sleeping body ignores
+			# gravity, so without this it would stay hanging there (e.g. one end of a platform floating).
+			_was_pulling = false
+			_wake_rigid_ends()
 		return
+	_was_pulling = true
 
 	for e in [a, b]:
 		if e.body != null and e.body.has_method("notify_rope_taut"):
@@ -382,16 +434,19 @@ func _solve(delta: float) -> void:
 		return  # both ends fixed: nothing can move, it just stays stretched
 
 	# 2) Velocity: cancel any movement that would make the rope longer.
-	#    RigidBody2D ends also get a little extra pull to fix leftover stretch.
+	#    RigidBody2D ends also get a little extra pull to fix leftover stretch. The pull acts at
+	#    the attach point, so a body tied off-centre (an arrow stuck in a corner) is turned by it
+	#    and ends up hanging from that point.
 	n_a = _dir(chain[0], chain[1])
 	n_b = _dir(chain[chain.size() - 1], chain[chain.size() - 2])
 	var bias := 0.0
 	if a.kind == End.RIGID or b.kind == End.RIGID:
-		bias = remaining * stiffness / delta
-	var rate := -(a.velocity().dot(n_a) + b.velocity().dot(n_b))   # how fast the rope is lengthening
-	var pull := maxf((rate + bias) / inv_sum, 0.0)                  # only ever pulls the ends in
-	a.push(n_a * pull * a.inv_mass)
-	b.push(n_b * pull * b.inv_mass)
+		bias = minf(remaining * stiffness / delta, max_correction_speed)
+	var rate := -(a.point_velocity().dot(n_a) + b.point_velocity().dot(n_b))   # how fast the rope is lengthening
+	var resp := a.response(n_a) + b.response(n_b)
+	var impulse := maxf((rate + bias) / maxf(resp, 0.0001), 0.0)               # only ever pulls the ends in
+	a.pull(n_a, impulse)
+	b.pull(n_b, impulse)
 
 
 func _chain() -> PackedVector2Array:
@@ -433,7 +488,10 @@ func _update_wraps(add_budget: int) -> void:
 			if holder == null or not holder.is_inside_tree():
 				_remove_pivot(j)
 			else:
-				_piv_pos[j] = holder.to_global(_piv_local[j])
+				# Use the body's transform as the physics engine has it (a kinematic body that
+				# something moves by code only gets its collision shape moved during the physics
+				# step, so it trails its node by a frame). Rays are tested against that shape.
+				_piv_pos[j] = _body_xform(holder) * _piv_local[j]
 		j -= 1
 
 	# 1) Unwrap: a corner is dropped once the rope can run straight past it again
@@ -479,7 +537,7 @@ func _update_wraps(add_budget: int) -> void:
 
 func _add_pivot(at_front: bool, world: Vector2, bend: float, holder: Node2D) -> void:
 	var id := holder.get_instance_id() if holder != null else 0
-	var local := holder.to_local(world) if holder != null else world
+	var local: Vector2 = _body_xform(holder).affine_inverse() * world if holder != null else world
 	if at_front:
 		_piv_pos.insert(0, world)
 		_piv_sign.insert(0, bend)
@@ -497,6 +555,24 @@ func _remove_pivot(i: int) -> void:
 	_piv_sign.remove_at(i)
 	_piv_holder.remove_at(i)
 	_piv_local.remove_at(i)
+
+
+# The transform of a body as the physics engine currently has it. For a kinematic body that
+# is moved by code (a platform on a track) this is where its collision shape really is right
+# now, which trails the node's own transform by one frame. All corner maths uses this, so
+# corners always agree with what the rope's rays hit.
+func _body_xform(n: Node2D) -> Transform2D:
+	if n is PhysicsBody2D:
+		var state = PhysicsServer2D.body_get_state((n as PhysicsBody2D).get_rid(), PhysicsServer2D.BODY_STATE_TRANSFORM)
+		if state is Transform2D:
+			return state
+	return n.global_transform
+
+
+# True if a straight rope from `from` to `to` isn't blocked by `collider` itself
+func _clear_of(from: Vector2, to: Vector2, collider: Object) -> bool:
+	var h := _cast_ray(from, to)
+	return h.is_empty() or h.collider != collider
 
 
 # Corners on crates and platforms must move with them
@@ -602,14 +678,22 @@ func _make_pivot(hit: Dictionary, from: Vector2, to: Vector2) -> Vector2:
 			centroid /= corners.size()
 			var best := Vector2.INF
 			var best_len := INF
-			for v in corners:
-				var candidate: Vector2 = v + (v - centroid).normalized() * 1.0
-				if candidate.distance_to(from) < 2.0 or candidate.distance_to(to) < 2.0:
-					continue   # already bent around this corner
-				var path := from.distance_to(candidate) + candidate.distance_to(to)
-				if path < best_len and not _point_in_terrain(candidate):
-					best_len = path
-					best = candidate
+			# First only corners the rope can actually reach in a straight line (a corner on the
+			# far side of the body would mean a rope running straight through it). Only if there
+			# is none, fall back to any corner.
+			for reachable_only in [true, false]:
+				for v in corners:
+					var candidate: Vector2 = v + (v - centroid).normalized() * 1.0
+					if candidate.distance_to(from) < 2.0 or candidate.distance_to(to) < 2.0:
+						continue   # already bent around this corner
+					if reachable_only and not _clear_of(from, candidate, hit.collider):
+						continue
+					var path := from.distance_to(candidate) + candidate.distance_to(to)
+					if path < best_len and not _point_in_terrain(candidate):
+						best_len = path
+						best = candidate
+				if best != Vector2.INF:
+					break
 			if best != Vector2.INF:
 				return best
 
@@ -704,6 +788,12 @@ func _shape_corners(hit: Dictionary) -> PackedVector2Array:
 
 	for v in local:
 		world.append(xf * v)
+
+	# Express the corners where the physics engine has the body (see _body_xform)
+	if col is Node2D:
+		var adjust := _body_xform(col as Node2D) * (col as Node2D).global_transform.affine_inverse()
+		for k in world.size():
+			world[k] = adjust * world[k]
 	return world
 
 
@@ -950,12 +1040,39 @@ func _sim_collide() -> void:
 		_sim_safe[i] = _sim_pos[i]
 
 
-# Straight up out of whatever the point is inside, onto its top surface
+# The shortest way out of whatever the point is inside. A moving platform can land on a rope
+# piece from any side, so this tries all four directions and picks the nearest surface (with
+# a slight preference for "up", so rope under a crate or in the ground still ends up on top).
+# Only the body the point is actually inside counts: casting from far above would otherwise
+# run into a ceiling and throw the piece through it.
 func _lift_out(p: Vector2) -> Vector2:
-	var hit := _cast_ray(p + Vector2.UP * 320.0, p)
-	if hit.is_empty():
-		return p
-	return Vector2(p.x, (hit.position as Vector2).y - 1.5)
+	const REACH := 96.0
+	var holders: Array = []
+	var pq := PhysicsPointQueryParameters2D.new()
+	pq.position = p
+	pq.collision_mask = terrain_mask
+	pq.exclude = _exclude
+	for result in get_world_2d().direct_space_state.intersect_point(pq, 8):
+		if not (result.collider is CharacterBody2D):
+			holders.append(result.rid)
+
+	var best := Vector2.INF
+	var best_score := INF
+	var dirs: Array[Vector2] = [Vector2.UP, Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]
+	for dir: Vector2 in dirs:
+		var hit: Dictionary = _cast_ray(p + dir * REACH, p)
+		if hit.is_empty() or not holders.has(hit.rid):
+			continue
+		var hit_pos: Vector2 = hit.position
+		var hit_nrm: Vector2 = hit.normal
+		var exit_pt: Vector2 = hit_pos + hit_nrm * 1.5
+		var score: float = hit_pos.distance_to(p)
+		if dir == Vector2.UP:
+			score *= 0.75
+		if score < best_score and not _point_in_terrain(exit_pt):
+			best_score = score
+			best = exit_pt
+	return best if best != Vector2.INF else p
 
 
 func _rebuild_sim(chain: PackedVector2Array, total: float) -> void:
@@ -1088,6 +1205,8 @@ class End:
 	var body: PhysicsBody2D = null
 	var kind := FIXED
 	var inv_mass := 0.0
+	var inv_inertia := 0.0      # RIGID only: 1 / moment of inertia (0 = can't spin)
+	var lever := Vector2.ZERO   # RIGID only: from the body's centre of mass to the attach point (world axes)
 	var point := Vector2.ZERO   # world position of the attach point
 	var moving := false         # true if this end is FIXED but currently moving (a platform)
 	var _has_prev := false
@@ -1101,10 +1220,25 @@ class End:
 		body = _find_body(n)
 		kind = FIXED
 		inv_mass = 0.0
+		inv_inertia = 0.0
+		lever = Vector2.ZERO
 
 		if body is RigidBody2D and not (body as RigidBody2D).freeze:
 			kind = RIGID
-			inv_mass = 1.0 / maxf((body as RigidBody2D).mass, 0.001)
+			var rb := body as RigidBody2D
+			# A body the rope is holding still would fall asleep, and the rope's small tugs don't keep a
+			# sleeping body awake, so it would hang in the air (a tilted platform) and ignore gravity and
+			# the rope. While a rope is tied to it the body stays awake; Rope gives sleep back when it lets go.
+			if rb.can_sleep:
+				rb.set_meta(&"_rope_restore_sleep", true)
+				rb.can_sleep = false
+				rb.sleeping = false
+			inv_mass = 1.0 / maxf(rb.mass, 0.001)
+			if not rb.lock_rotation:
+				var shape_info := _shape_info(rb)   # [centre of the shapes (local), moment of inertia]
+				inv_inertia = 1.0 / maxf(shape_info[1], 0.001)
+				var com_local: Vector2 = rb.center_of_mass if rb.center_of_mass_mode == RigidBody2D.CENTER_OF_MASS_MODE_CUSTOM else shape_info[0]
+				lever = node.to_global(offset) - rb.to_global(com_local)
 		elif body is CharacterBody2D:
 			kind = CHARACTER
 			# A script can declare `var rope_mass` to say how heavy it is (default 1)
@@ -1116,6 +1250,25 @@ class End:
 		_has_prev = true
 		point = new_point
 		return true
+
+	# Where a rigid body's mass is centred and how hard it is to spin, estimated from its collision
+	# shapes (rectangles' bounding boxes): the physics engine's own value can't be read from outside.
+	static func _shape_info(rb: RigidBody2D) -> Array:
+		var rect := Rect2()
+		var found := false
+		for c in rb.get_children():
+			if c is CollisionShape2D and (c as CollisionShape2D).shape != null and not (c as CollisionShape2D).disabled:
+				var cs := c as CollisionShape2D
+				var r: Rect2 = cs.shape.get_rect()
+				r.position += cs.position
+				rect = r if not found else rect.merge(r)
+				found = true
+		if not found:
+			return [Vector2.ZERO, rb.mass * 1000.0]
+		var inertia: float = rb.inertia
+		if inertia <= 0.0:
+			inertia = rb.mass * (rect.size.x * rect.size.x + rect.size.y * rect.size.y) / 12.0
+		return [rect.get_center(), inertia]
 
 	static func _find_body(n: Node) -> PhysicsBody2D:
 		while n != null:
@@ -1131,13 +1284,28 @@ class End:
 			return (body as CharacterBody2D).velocity
 		return Vector2.ZERO
 
-	# Change velocity by dv
-	func push(dv: Vector2) -> void:
+	# Velocity of the attach point itself (a spinning body's rope end moves faster than its centre)
+	func point_velocity() -> Vector2:
 		if kind == RIGID:
 			var rb := body as RigidBody2D
-			rb.apply_central_impulse(dv * rb.mass)
+			return rb.linear_velocity + rb.angular_velocity * Vector2(-lever.y, lever.x)
+		return velocity()
+
+	# How much one unit of impulse along `dir` changes the attach point's speed along `dir`.
+	# For a rigid body this includes the spin it causes, so pulling off-centre counts for less.
+	func response(dir: Vector2) -> float:
+		if kind == RIGID:
+			var arm := lever.cross(dir)
+			return inv_mass + inv_inertia * arm * arm
+		return inv_mass
+
+	# Apply an impulse of `magnitude` along `dir` at the attach point
+	func pull(dir: Vector2, magnitude: float) -> void:
+		if kind == RIGID:
+			# (position is measured from the body's origin, in world axes)
+			(body as RigidBody2D).apply_impulse(dir * magnitude, node.to_global(offset) - body.global_position)
 		elif kind == CHARACTER:
-			(body as CharacterBody2D).velocity += dv
+			(body as CharacterBody2D).velocity += dir * magnitude * inv_mass
 
 	# Directly move the body (characters only), respecting collisions
 	func shift(by: Vector2) -> void:

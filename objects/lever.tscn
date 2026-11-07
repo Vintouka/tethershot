@@ -168,22 +168,24 @@ animations = [{
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hitbox"]
-size = Vector2(8, 48)
+size = Vector2(8, 40)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_zone"]
 size = Vector2(64, 64)
 
 [node name="Lever" type="StaticBody2D" unique_id=992523916]
 position = Vector2(16, 0)
+collision_layer = 2
+collision_mask = 0
 script = ExtResource("1_lever")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1680979179]
 position = Vector2(0, 8)
 sprite_frames = SubResource("SpriteFrames_y3mhp")
-animation = &"to_left"
+animation = &"left"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1555910008]
-position = Vector2(-12, 8)
+position = Vector2(-12, 12)
 shape = SubResource("RectangleShape2D_hitbox")
 
 [node name="PlayerZone" type="Area2D" parent="." unique_id=1390089713]

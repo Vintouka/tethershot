@@ -9,7 +9,7 @@ signal stuck(arrow: Arrow, target: Object)
 @export var stick_depth := 4.0          # how far the tip sinks into what it hits
 @export var stuck_lifetime := 0.0       # seconds before a stuck arrow disappears (0 = forever)
 @export var stick_to_target := true     # ride along with whatever it hits
-@export_flags_2d_physics var hit_mask := 1    # which physics layers stop the arrow
+@export_flags_2d_physics var hit_mask := 1 | 2    # which physics layers stop the arrow (1 = solid things, 2 = levers, which only arrows can touch)
 
 var rope_anchor: Marker2D = null    # where ropes tie on: the middle of the arrow's shaft
 var velocity := Vector2.ZERO

@@ -50,6 +50,11 @@ var _drop_airborne := false         # true once we have actually left the floor 
 func _ready():
 	add_to_group("player")
 
+	# The player moves by script, not by friction, but the physics engine still treats a standing player as a
+	# stationary surface and applies friction against whatever it stands on. On a physics platform that dragged
+	# the platform back (it stuck, then lurched). With no contact friction, the player just rides along.
+	PhysicsServer2D.body_set_param(get_rid(), PhysicsServer2D.BODY_PARAM_FRICTION, 0.0)
+
 	aim_line = get_node_or_null("AimLine") as Line2D
 	if aim_line == null:
 		aim_line = Line2D.new()
@@ -109,7 +114,39 @@ func _physics_process(delta):
 		velocity.x *= maxf(1.0 - swing_drag * delta, 0.0)
 
 	move_and_slide()
+	_push_bodies(direction, delta)
 
+
+# Pushing: walking sideways into a physics object (PushableBlock, PhysicsPlatform...) shoves it. CharacterBody2D never moves
+# a RigidBody2D by itself, so every object the player slid into this frame is asked to push() (its own script decides how
+# fast, by what it is made of). Only side hits count, so standing on top of an object pushes nothing.
+func _push_bodies(direction: float, delta: float) -> void:
+	if _dead or is_zero_approx(direction):
+		return
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var body := hit.get_collider() as Node
+		if body == null or not body.has_method(&"push"):
+			continue
+		var normal := hit.get_normal()
+		if absf(normal.x) > 0.7 and signf(-normal.x) == signf(direction):
+			body.push(direction, delta)
+
+	if arrow_scene == null:
+		return
+
+	if Input.is_action_just_pressed("shoot"):
+		_aiming = true
+
+	if not _aiming:
+		return
+
+	if Input.is_action_just_released("shoot"):
+		_shoot()
+		_aiming = false
+		aim_line.clear_points()
+	else:
+		_update_aim_line()
 
 func _handle_aiming():
 	if arrow_scene == null:
@@ -127,7 +164,7 @@ func _handle_aiming():
 		aim_line.clear_points()
 	else:
 		_update_aim_line()
-
+		
 
 func _aim_direction() -> Vector2:
 	return (get_global_mouse_position() - global_position).normalized()
@@ -381,7 +418,8 @@ func hit_by_projectile(_projectile):
 	die()
 
 
-# Kills the player and restarts the level. Arrows, spikes and any other hazard end up here.
+# Kills the player and shows the "You Died" menu (Retry / Level Select / Main Menu).
+# Arrows, spikes and any other hazard end up here.
 func die() -> void:
 	if _dead:
 		return
@@ -390,8 +428,11 @@ func die() -> void:
 	aim_line.clear_points()
 	died.emit()
 
-	# Reload the current scene to reset the level
-	get_tree().reload_current_scene()
+	var game_manager := get_node_or_null("/root/GameManager")
+	if game_manager != null:
+		game_manager.fail_level("You Died")
+	else:
+		get_tree().reload_current_scene()
 
 
 # --- Picking up arrows --------------------------------------------------------

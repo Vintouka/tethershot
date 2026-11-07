@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://b445lraqfiv32"]
+
+[ext_resource type="Script" uid="uid://35bm3jg06m0x" path="res://physics_platform.gd" id="1_ohahv"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_v0kma"]
+size = Vector2(128, 32)
+
+[node name="WoodPlatform" type="RigidBody2D" unique_id=2087536384]
+can_sleep = false
+continuous_cd = 1
+angular_damp = 1.0
+script = ExtResource("1_ohahv")
+size_tiles = Vector2i(4, 1)
+substance = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=367344837]
+shape = SubResource("RectangleShape2D_v0kma")

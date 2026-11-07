@@ -2,8 +2,8 @@
 class_name Lever
 extends StaticBody2D
 ## A floor-mounted lever that flips left/right, any number of times.
-## Footprint: 3x2 tiles (96x64 px) centred on the node. The art is mounted on the floor, so the floor is
-## 32 px below the node centre (put the node on a tile centre in x and on a tile corner in y).
+## Footprint: 3x2 tiles (96x64 px) centered on the node. The art is mounted on the floor, so the floor is
+## 32 px below the node center (put the node on a tile center in x and on a tile corner in y).
 ##
 ## It is a trigger, like ArrowTarget: it has `trigger_changed(active)` and `active`, so it can go in
 ## LevelGoal.triggers (or any other mechanism that watches triggers). `active` is true while the lever is
@@ -16,6 +16,9 @@ extends StaticBody2D
 ##   - Code can call toggle() / set_side().
 ##
 ## Its hitbox (for arrows) is only the outer quarter of the tile it is flipped towards: 8x48 px, on the floor.
+##
+## Physics: the lever lives on its own physics layer (LEVER_LAYER) and scans nothing, so pushable blocks, platforms and the
+## player (which all use layer 1) pass straight through it. Arrows hit it with a ray, and Arrow.hit_mask includes this layer.
 
 enum LeverSide { LEFT, RIGHT }
 
@@ -28,8 +31,9 @@ const FRAME_SIZE := Vector2(96, 64)
 const FRAME_COUNT := 9
 const FLIP_FPS := 20.0
 const MIN_PUSH_SPEED := 10.0     # an arrow flying (almost) straight up/down has no left/right to push with
-const HITBOX_CENTRE_X := 12.0    # the hitbox is the outer quarter of the tile the lever is flipped towards (x from 8 to 16)
-const HITBOX_CENTRE_Y := 8.0     # centre of a 48 px hitbox standing on the floor (32 px below the node)
+const HITBOX_CENTER_X := 12.0    # the hitbox is the outer quarter of the tile the lever is flipped towards (x from 8 to 16)
+const HITBOX_CENTER_Y := 12.0     # center of a 48 px hitbox standing on the floor (32 px below the node)
+const LEVER_LAYER := 2            # physics layer 2: only arrows (rays) look at it, nothing physical collides with it
 
 ## Which way the lever points when the level starts.
 @export var start_side: LeverSide = LeverSide.LEFT:
@@ -48,7 +52,7 @@ const HITBOX_CENTRE_Y := 8.0     # centre of a 48 px hitbox standing on the floo
 ## It loses nearly all of its speed, so it lands only a tile or two away.
 @export var bounce_speed := Vector2(130.0, 140.0)
 
-## Editor only: dragging the node snaps it to the tile grid (x lands on a tile centre, y on a tile corner,
+## Editor only: dragging the node snaps it to the tile grid (x lands on a tile center, y on a tile corner,
 ## because the footprint is 3 tiles wide and 2 tall).
 @export var snap_to_grid := true
 @export var grid_size := 32.0
@@ -76,6 +80,10 @@ func _ready() -> void:
 		set_notify_transform(true)
 		_show_pose(start_side)
 		return
+
+	# Enforced here as well as in lever.tscn, so a level that overrides the layers still can't make it block things
+	collision_layer = LEVER_LAYER
+	collision_mask = 0
 
 	_side = start_side
 	_show_pose(start_side)
@@ -192,7 +200,7 @@ func _play_flip(side: LeverSide) -> void:
 func _apply_hitbox(side: LeverSide) -> void:
 	var shape := get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if shape != null:
-		shape.position = Vector2(HITBOX_CENTRE_X if side == LeverSide.RIGHT else -HITBOX_CENTRE_X, HITBOX_CENTRE_Y)
+		shape.position = Vector2(HITBOX_CENTER_X if side == LeverSide.RIGHT else -HITBOX_CENTER_X, HITBOX_CENTER_Y)
 
 
 func _build_frames() -> SpriteFrames:

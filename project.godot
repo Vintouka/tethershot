@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Tethershot"
-run/main_scene="uid://nhjdtlkfpkjv"
+run/main_scene="res://ui/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
@@ -19,6 +19,10 @@ config/icon="res://icon.svg"
 
 RopeCutter="*uid://b0bghrbxjm1a8"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
+SaveData="*res://autoload/save_data.gd"
+GameSettings="*res://autoload/game_settings.gd"
+GameManager="*res://autoload/game_manager.gd"
+UIFocusVisibility="*res://autoload/ui_focus_visibility.gd"
 
 [display]
 
@@ -71,6 +75,10 @@ interact={
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":69,"key_label":0,"unicode":101,"location":0,"echo":false,"script":null)
 ]
 }
+
+[layer_names]
+
+2d_physics/layer_2="Lever (arrows only)"
 
 [physics]
 
