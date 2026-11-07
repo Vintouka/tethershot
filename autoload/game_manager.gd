@@ -8,7 +8,7 @@ signal scene_changing
 const MAIN_MENU_SCENE := "res://ui/main_menu.tscn"
 const LEVEL_SELECT_SCENE := "res://ui/level_select.tscn"
 const PAUSE_MENU_SCENE := "res://ui/pause_menu.tscn"
-const LEVEL_COMPLETE_SCENE := "res://ui/level_complete.tscn"
+const LEVEL_END_MENU_SCENE := "res://ui/level_end_menu.tscn"
 
 ## Number of levels planned. Level select builds its pages from this.
 const TOTAL_LEVELS := 16
@@ -19,7 +19,7 @@ const LEVEL_PATH_FORMAT := "res://levels/level_%02d.tscn"
 var last_started_level: int = 0
 
 var _level_number_regex := RegEx.new()
-var _level_complete: Node  # the "Level Complete" overlay, see ui/level_complete.gd
+var _level_end_menu: Node  # win/lose overlay, see ui/level_end_menu.gd
 
 
 func _ready() -> void:
@@ -30,17 +30,17 @@ func _ready() -> void:
 		add_child(pause_scene.instantiate())
 	else:
 		push_error("GameManager: could not load %s" % PAUSE_MENU_SCENE)
-	var complete_scene := load(LEVEL_COMPLETE_SCENE) as PackedScene
-	if complete_scene:
-		_level_complete = complete_scene.instantiate()
-		add_child(_level_complete)
+	var end_menu_scene := load(LEVEL_END_MENU_SCENE) as PackedScene
+	if end_menu_scene:
+		_level_end_menu = end_menu_scene.instantiate()
+		add_child(_level_end_menu)
 	else:
-		push_error("GameManager: could not load %s" % LEVEL_COMPLETE_SCENE)
+		push_error("GameManager: could not load %s" % LEVEL_END_MENU_SCENE)
 
 
-## True while the "Level Complete" overlay is showing (the pause menu must not open over it).
-func is_level_complete_open() -> bool:
-	return _level_complete != null and _level_complete.is_open()
+## True while the level complete / failed overlay is showing (the pause menu must not open over it).
+func is_level_end_menu_open() -> bool:
+	return _level_end_menu != null and _level_end_menu.is_open()
 
 
 ## Lets the gameplay movement actions drive UI navigation too, so WASD (or whatever move_* is
@@ -117,7 +117,7 @@ func restart_level() -> void:
 
 
 ## Called by BaseLevel when the player reaches the goal. Records the clear and shows the
-## "Level Complete" overlay (Next Level / Level Select / Main Menu).
+## "Level Complete" overlay (Next Level / Retry / Level Select / Main Menu).
 func on_level_completed() -> void:
 	var level := get_current_level_number()
 	if level > 0:
@@ -125,12 +125,24 @@ func on_level_completed() -> void:
 		# even before the editor has registered the autoload.
 		get_node("/root/SaveData").mark_completed(level)
 		last_started_level = level
-		if _level_complete != null:
-			_level_complete.show_for_level(level)
+		if _level_end_menu != null:
+			_level_end_menu.show_completed(level)
 		else:
 			go_to_level_select()
 	else:
 		# A level opened directly (not as level_NN.tscn) just restarts.
+		restart_level()
+
+
+## Called when the player loses (death, and any future lose condition such as a timer).
+## Shows the end-of-level overlay with `title` (Retry / Level Select / Main Menu) instead of
+## restarting instantly. Pass a different title for other lose conditions, e.g. fail_level("Time's Up").
+func fail_level(title: String = "You Died") -> void:
+	if is_level_end_menu_open():
+		return  # already showing an outcome; ignore repeat triggers (e.g. dying twice in a frame)
+	if _level_end_menu != null:
+		_level_end_menu.show_failed(title)
+	else:
 		restart_level()
 
 

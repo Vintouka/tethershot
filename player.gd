@@ -418,7 +418,8 @@ func hit_by_projectile(_projectile):
 	die()
 
 
-# Kills the player and restarts the level. Arrows, spikes and any other hazard end up here.
+# Kills the player and shows the "You Died" menu (Retry / Level Select / Main Menu).
+# Arrows, spikes and any other hazard end up here.
 func die() -> void:
 	if _dead:
 		return
@@ -427,8 +428,11 @@ func die() -> void:
 	aim_line.clear_points()
 	died.emit()
 
-	# Reload the current scene to reset the level
-	get_tree().reload_current_scene()
+	var game_manager := get_node_or_null("/root/GameManager")
+	if game_manager != null:
+		game_manager.fail_level("You Died")
+	else:
+		get_tree().reload_current_scene()
 
 
 # --- Picking up arrows --------------------------------------------------------

@@ -50,7 +50,7 @@ func resume() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed(&"ui_cancel"):
 		return
-	if not _game_manager.is_in_level() or _game_manager.is_level_complete_open():
+	if not _game_manager.is_in_level() or _game_manager.is_level_end_menu_open():
 		return
 	if _settings_menu.visible:
 		return  # the settings menu closes itself on Esc

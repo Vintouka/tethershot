@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://ui/level_complete.gd" id="1_script"]
+[ext_resource type="Script" path="res://ui/level_end_menu.gd" id="1_script"]
 [ext_resource type="Theme" path="res://ui/menu_theme.tres" id="2_theme"]
 
-[node name="LevelComplete" type="CanvasLayer"]
+[node name="LevelEndMenu" type="CanvasLayer"]
 process_mode = 3
 layer = 50
 script = ExtResource("1_script")
@@ -61,6 +61,12 @@ custom_minimum_size = Vector2(360, 64)
 layout_mode = 2
 theme_type_variation = &"BigButton"
 text = "Next Level"
+
+[node name="RetryButton" type="Button" parent="UI/Center/Panel/Margin/Column"]
+custom_minimum_size = Vector2(360, 64)
+layout_mode = 2
+theme_type_variation = &"BigButton"
+text = "Retry"
 
 [node name="LevelSelectButton" type="Button" parent="UI/Center/Panel/Margin/Column"]
 custom_minimum_size = Vector2(360, 64)
