@@ -16,6 +16,22 @@ const DROP_CLEAR_MARGIN := 6.0      # collision comes back once the player is th
 @export var full_speed_distance := 500.0    # click this far (px) from the player for max speed
 @export var preview_time := 1.0     # seconds of flight shown by the aim line
 
+@export_group("Animation")
+@export var land_min_air_time := 0.12
+@export var arms_land_bounce := 6.0         # how far (px) the arms dip down during the landing animation
+@export_range(0.05, 0.95) var arms_land_bounce_peak := 0.35   # point in the landing animation (0-1) where the arms are lowest
+@export_group("Aiming")
+@export var arrow_origin_offset := Vector2(0, 10)   # where arrows leave the player, relative to its centre (+y = lower)
+
+@onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var _arms_pivot: Node2D = $ArmsPivot
+@onready var _arms: Sprite2D = $ArmsPivot/Arms
+var _was_on_floor := true
+var _air_time := 0.0
+var _landing := false
+var _arms_rest_position := Vector2.ZERO
+var _arms_bounce := 0.0
+
 @export_group("Rope")
 @export var rope_arrow_scene: PackedScene
 @export var tether_slack := 0.0     # extra rope (px) when the first rope arrow lands
@@ -49,6 +65,7 @@ var _drop_airborne := false         # true once we have actually left the floor 
 
 func _ready():
 	add_to_group("player")
+	_arms_rest_position = _arms_pivot.position
 
 	# The player moves by script, not by friction, but the physics engine still treats a standing player as a
 	# stationary surface and applies friction against whatever it stands on. On a physics platform that dragged
@@ -114,8 +131,64 @@ func _physics_process(delta):
 		velocity.x *= maxf(1.0 - swing_drag * delta, 0.0)
 
 	move_and_slide()
+	_update_animation(direction, delta)
 	_push_bodies(direction, delta)
 
+func _process(delta: float) -> void:
+	_update_arms(delta)
+
+# Arms point where the body faces, and only swing toward the mouse while the bow is drawn.
+# Facing left mirrors the whole pivot (scale.y = -1) instead of flipping the sprite, so any
+# vertical offset on ArmsPivot/Arms is mirrored with it and the arms stay right-side up.
+func _update_arms(delta: float) -> void:
+	var facing_left := _sprite.flip_h
+	var angle := PI if facing_left else 0.0
+	if _aiming:
+		var to_mouse := get_global_mouse_position() - to_global(_arms_rest_position)
+		if to_mouse.length_squared() > 1.0:
+			angle = to_mouse.angle()
+			facing_left = to_mouse.x < 0.0
+	_arms_pivot.rotation = angle
+	_arms_pivot.scale = Vector2(1.0, -1.0 if facing_left else 1.0)
+
+	# Landing bounce: the arms dip with the landing animation. It is read from the animation's own
+	# progress, so it follows that animation's FPS (and the sprite's speed_scale) automatically.
+	if _landing and _sprite.animation == &"land":
+		var frame_count := _sprite.sprite_frames.get_frame_count(&"land")
+		var t := clampf((_sprite.frame + _sprite.frame_progress) / float(maxi(frame_count, 1)), 0.0, 1.0)
+		var peak := clampf(arms_land_bounce_peak, 0.05, 0.95)
+		var dip := sin(t / peak * PI * 0.5) if t < peak else cos((t - peak) / (1.0 - peak) * PI * 0.5)
+		_arms_bounce = arms_land_bounce * dip
+	else:
+		# Landing was cut short (the player started moving): ease back up instead of snapping
+		_arms_bounce = lerpf(_arms_bounce, 0.0, 1.0 - exp(-20.0 * delta))
+	_arms_pivot.position = _arms_rest_position + Vector2(0.0, _arms_bounce)
+
+func _update_animation(direction: float, delta: float) -> void:
+	var on_floor := is_on_floor()
+	var aim_x := get_global_mouse_position().x - global_position.x
+	if _aiming and absf(aim_x) > 1.0:
+		_sprite.flip_h = aim_x < 0.0
+	elif direction != 0.0:
+		_sprite.flip_h = direction < 0.0
+	if not on_floor:
+		_air_time += delta
+		_landing = false
+		if _sprite.animation != &"jump":
+			_sprite.play(&"jump")
+	else:
+		if not _was_on_floor and _air_time >= land_min_air_time:
+			_landing = true
+			_sprite.play(&"land")
+			aim_line.clear_points()   # bow is lowered from the very first landing frame
+		_air_time = 0.0
+		if _landing and not _sprite.is_playing():
+			_landing = false
+		if not _landing:
+			var wanted := &"run" if direction != 0.0 else &"idle"
+			if _sprite.animation != wanted or not _sprite.is_playing():
+				_sprite.play(wanted)
+	_was_on_floor = on_floor
 
 # Pushing: walking sideways into a physics object (PushableBlock, PhysicsPlatform...) shoves it. CharacterBody2D never moves
 # a RigidBody2D by itself, so every object the player slid into this frame is asked to push() (its own script decides how
@@ -132,21 +205,6 @@ func _push_bodies(direction: float, delta: float) -> void:
 		if absf(normal.x) > 0.7 and signf(-normal.x) == signf(direction):
 			body.push(direction, delta)
 
-	if arrow_scene == null:
-		return
-
-	if Input.is_action_just_pressed("shoot"):
-		_aiming = true
-
-	if not _aiming:
-		return
-
-	if Input.is_action_just_released("shoot"):
-		_shoot()
-		_aiming = false
-		aim_line.clear_points()
-	else:
-		_update_aim_line()
 
 func _handle_aiming():
 	if arrow_scene == null:
@@ -158,21 +216,36 @@ func _handle_aiming():
 	if not _aiming:
 		return
 
+	# Recovering from a landing: the bow can't be used. The aim line is hidden and releasing the
+	# button does not shoot. If the button is still held when the landing ends, aiming picks up again.
+	if _landing:
+		aim_line.clear_points()
+		if Input.is_action_just_released("shoot"):
+			_aiming = false
+		return
+
 	if Input.is_action_just_released("shoot"):
 		_shoot()
 		_aiming = false
 		aim_line.clear_points()
 	else:
 		_update_aim_line()
-		
+
+
+func _arrow_origin() -> Vector2:
+	var off := arrow_origin_offset
+	if _sprite.flip_h:
+		off.x = -off.x   # a sideways offset follows the way the body faces
+	return global_position + off
+
 
 func _aim_direction() -> Vector2:
-	return (get_global_mouse_position() - global_position).normalized()
+	return (get_global_mouse_position() - _arrow_origin()).normalized()
 
 
 # Arrow speed grows with how far the mouse is from the player, up to arrow_speed
 func _current_arrow_speed() -> float:
-	var dist := get_global_mouse_position().distance_to(global_position)
+	var dist := get_global_mouse_position().distance_to(_arrow_origin())
 	var t := clampf(dist / maxf(full_speed_distance, 0.001), 0.0, 1.0)
 	return lerpf(min_arrow_speed, arrow_speed, t)
 
@@ -180,7 +253,7 @@ func _current_arrow_speed() -> float:
 func _shoot():
 	var arrow := _current_arrow_scene().instantiate() as Arrow
 	get_tree().current_scene.add_child(arrow)
-	arrow.launch(global_position, _aim_direction() * _current_arrow_speed(), self)
+	arrow.launch(_arrow_origin(), _aim_direction() * _current_arrow_speed(), self)
 	if _use_rope_arrows:
 		if _has_tether():
 			# 2nd rope arrow: let go of the 1st arrow right now. A visual rope runs from the
@@ -213,9 +286,9 @@ func _shoot():
 func _update_aim_line():
 	var dt := 1.0 / Engine.physics_ticks_per_second
 	var space := get_world_2d().direct_space_state
-	var pos := global_position
+	var pos := _arrow_origin()
 	var vel := _aim_direction() * _current_arrow_speed()
-	var points := PackedVector2Array([Vector2.ZERO])
+	var points := PackedVector2Array([to_local(pos)])
 
 	for i in int(preview_time / dt):
 		vel.y += gravity * _arrow_gravity_scale * dt
