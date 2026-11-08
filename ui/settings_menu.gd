@@ -112,7 +112,7 @@ func _on_volume_drag_ended(_changed: bool) -> void:
 func _on_wipe_pressed() -> void:
 	if not _wipe_armed:
 		_wipe_armed = true
-		_wipe_button.text = "Really wipe? Press again to confirm"
+		_wipe_button.text = "Confirm Reset Data?"
 		_wipe_token += 1
 		var token := _wipe_token
 		await get_tree().create_timer(WIPE_CONFIRM_SECONDS).timeout
@@ -121,7 +121,7 @@ func _on_wipe_pressed() -> void:
 		return
 	_save.wipe()
 	_disarm_wipe()
-	_wipe_button.text = "Save Data Wiped"
+	_wipe_button.text = "Save Data Reset"
 	_wipe_token += 1
 	var done_token := _wipe_token
 	await get_tree().create_timer(1.5).timeout
@@ -132,4 +132,4 @@ func _on_wipe_pressed() -> void:
 func _disarm_wipe() -> void:
 	_wipe_armed = false
 	_wipe_token += 1
-	_wipe_button.text = "Wipe All Save Data"
+	_wipe_button.text = "Reset Save Data"
