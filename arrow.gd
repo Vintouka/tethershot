@@ -16,6 +16,7 @@ var velocity := Vector2.ZERO
 var shooter: CollisionObject2D = null  # the shooter is ignored, so it can't hit itself
 var _age := 0.0
 var _bounced_off: Array[RID] = []   # bodies this arrow already bounced off, so it can't hit them again
+var _cleared_shooter := false       # true once the whole arrow has been outside whoever shot it
 var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
 
@@ -67,6 +68,14 @@ func _move_and_check_collisions(from: Vector2, to: Vector2):
 		current_exclusions.append(shooter.get_rid())
 	current_exclusions.append_array(_bounced_off)
 
+	# The ray below ignores shapes it starts inside (hit_from_inside = false). A moving target such as the
+	# player jumping up into a falling arrow ends the frame already overlapping it, so the ray would never
+	# see it and the arrow flew straight through. Check for that overlap directly first.
+	# (the shooter is deliberately not excluded here: _hit_overlapping_targets handles it itself)
+	_hit_overlapping_targets(_bounced_off)
+	if is_queued_for_deletion():
+		return
+
 	while true:
 		var query := PhysicsRayQueryParameters2D.create(current_from, to, hit_mask)
 		query.exclude = current_exclusions
@@ -94,9 +103,62 @@ func _move_and_check_collisions(from: Vector2, to: Vector2):
 				rotation = velocity.angle()
 				break
 		else:
+			# Something that is killed by arrows but lets them fly on (the player) is told about the hit
+			# and the arrow carries on through it, instead of sticking and freezing in mid-air.
+			if _try_fly_through(result):
+				if result.collider is CollisionObject2D:
+					current_exclusions.append(result.rid)
+				current_from = result.position + velocity.normalized() * 1.0
+				if (to - current_from).dot(velocity) <= 0:
+					global_position = to
+					rotation = velocity.angle()
+					break
+				continue
 			if not _try_bounce(result):
 				_stick(result)
 			break
+
+# Tells anything that lets arrows through (the player) that it was hit, if the arrow's tip, middle or tail
+# is already inside it. Catches targets that move into the arrow, which the flight ray can't see.
+func _hit_overlapping_targets(exclusions: Array[RID]) -> void:
+	var tip := global_position
+	var middle := get_rope_anchor().global_position
+	var tail := tip + (middle - tip) * 2.0
+	var space := get_world_2d().direct_space_state
+	var inside_shooter := false
+	for point in [tip, middle, tail]:
+		var query := PhysicsPointQueryParameters2D.new()
+		query.position = point
+		query.collision_mask = hit_mask
+		query.exclude = exclusions
+		for hit in space.intersect_point(query, 8):
+			var target = hit.collider
+			if not is_instance_valid(target) or not target.has_method(&"projectile_passes_through"):
+				continue
+			if not target.projectile_passes_through():
+				continue
+			# Just fired: the shaft is still partly inside whoever shot it. That doesn't count as a hit
+			# until the whole arrow has been clear of the shooter at least once.
+			if target == shooter and not _cleared_shooter:
+				inside_shooter = true
+				continue
+			if target.has_method(&"hit_by_projectile"):
+				target.hit_by_projectile(self)
+	if not inside_shooter:
+		_cleared_shooter = true
+
+
+# True if what the arrow hit has projectile_passes_through() returning true (the player). It is told
+# about the hit (hit_by_projectile) and the arrow keeps flying.
+func _try_fly_through(result: Dictionary) -> bool:
+	var target = result.collider
+	if not is_instance_valid(target) or not target.has_method(&"projectile_passes_through"):
+		return false
+	if not target.projectile_passes_through():
+		return false
+	if target.has_method(&"hit_by_projectile"):
+		target.hit_by_projectile(self)
+	return true
 
 func _should_pass_through(result: Dictionary) -> bool:
 	var target = result.collider

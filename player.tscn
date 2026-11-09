@@ -18,6 +18,7 @@ arms_land_bounce = 16.0
 arrow_origin_offset = Vector2(0, 8)
 rope_arrow_scene = ExtResource("3_sweqy")
 tether_slack = 5.0
+death_poof_fps = 20.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=820473081]
 texture_filter = 1

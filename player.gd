@@ -45,6 +45,14 @@ var _arms_bounce := 0.0
 @export_group("Drop Through")
 @export var drop_through_delay := 0.25   # holding down: seconds after landing on a one-way platform before dropping through it
 
+@export_group("Death Poof")
+@export_file("*.png") var death_poof_sheet_path := "res://image_assets/CHAR_poof-Sheet.png"   # the sprite sheet to play from
+@export var death_poof_frames := 7      # only the last this-many frames of the sheet are played
+@export var death_poof_fps := 40.0      # playback speed (7 frames at 40 fps is about 0.18 seconds)
+@export var death_poof_frame_size := Vector2.ZERO   # size of one frame in px; (0, 0) = square frames the height of the sheet
+@export var death_poof_grow := 2.0      # the poof's size at the end of the animation, as a multiple of its starting size
+@export var death_poof_fade := true     # fade from fully visible to transparent over the animation
+
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
 @onready var aim_line: Line2D = $AimLine
@@ -491,6 +499,12 @@ func hit_by_projectile(_projectile):
 	die()
 
 
+# Arrows kill the player but carry on flying through them (they don't stick), so nothing freezes
+# in mid-air while the death poof plays. Everything freezes together when the level end menu pauses the game.
+func projectile_passes_through() -> bool:
+	return true
+
+
 # Kills the player and shows the "You Died" menu (Retry / Level Select / Main Menu).
 # Arrows, spikes and any other hazard end up here.
 func die() -> void:
@@ -499,13 +513,76 @@ func die() -> void:
 	_dead = true
 	_aiming = false
 	aim_line.clear_points()
+	_arms_pivot.hide()   # the arms vanish on the same frame the poof starts
 	died.emit()
+
+	# Poof first (instantly, and fast), then the level end menu
+	await _play_death_poof()
+	if not is_inside_tree():
+		return   # the level was restarted or left while the poof played
 
 	var game_manager := get_node_or_null("/root/GameManager")
 	if game_manager != null:
 		game_manager.fail_level("You Died")
 	else:
 		get_tree().reload_current_scene()
+
+
+# Swaps the player's sprite for the last `death_poof_frames` frames of CHAR_poof-Sheet and plays
+# them once, growing and fading out as it goes, then returns. Built here from the sheet so no
+# SpriteFrames needs setting up by hand. Assumes the sheet is one row of equal frames; set
+# death_poof_frame_size if they aren't square.
+func _play_death_poof() -> void:
+	if not ResourceLoader.exists(death_poof_sheet_path):
+		push_warning("Player: death poof sheet not found at %s" % death_poof_sheet_path)
+		return
+	var sheet := load(death_poof_sheet_path) as Texture2D
+	if sheet == null:
+		return
+
+	var frame_size := Vector2i(death_poof_frame_size)
+	if frame_size.x <= 0 or frame_size.y <= 0:
+		frame_size = Vector2i(sheet.get_height(), sheet.get_height())   # square frames, one row
+	var columns := maxi(sheet.get_width() / frame_size.x, 1)
+	var first := maxi(columns - death_poof_frames, 0)   # skip everything but the last N frames
+
+	var frames := SpriteFrames.new()
+	frames.add_animation(&"poof")
+	frames.set_animation_loop(&"poof", false)
+	frames.set_animation_speed(&"poof", death_poof_fps)
+	for i in range(first, columns):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = sheet
+		atlas.region = Rect2(i * frame_size.x, 0, frame_size.x, frame_size.y)
+		atlas.filter_clip = true
+		frames.add_frame(&"poof", atlas)
+
+	# The player keeps being simulated while the poof plays (it still falls and rides moving platforms),
+	# so nothing in the level freezes until the level end menu pauses the whole game.
+	var poof := AnimatedSprite2D.new()
+	poof.sprite_frames = frames
+	poof.scale = _sprite.scale
+	poof.position = _sprite.position
+	poof.offset = _sprite.offset
+	poof.centered = _sprite.centered
+	poof.flip_h = _sprite.flip_h
+	poof.texture_filter = _sprite.texture_filter
+	poof.z_index = _sprite.z_index + 1
+	add_child(poof)
+	_sprite.hide()
+
+	# Grow and fade over exactly as long as the animation takes
+	var duration := frames.get_frame_count(&"poof") / maxf(death_poof_fps, 0.001)
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(poof, "scale", _sprite.scale * death_poof_grow, duration)
+	if death_poof_fade:
+		tween.tween_property(poof, "modulate:a", 0.0, duration)
+
+	poof.play(&"poof")
+	await poof.animation_finished
+	if tween.is_valid():
+		tween.kill()
+	poof.hide()
 
 
 # --- Picking up arrows --------------------------------------------------------
