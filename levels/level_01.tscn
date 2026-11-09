@@ -20,3 +20,7 @@ tile_map_data = PackedByteArray("AAAMAP//AwADAAAAAAANAP//AwADAAAAAAAOAP//AwADAAA
 
 [node name="LevelGoal" parent="." index="4" unique_id=1156417250]
 position = Vector2(1088, -64)
+
+[node name="Player" parent="." index="5" unique_id=448157502]
+arms_land_bounce = 6.0
+arrow_origin_offset = Vector2(0, 10)

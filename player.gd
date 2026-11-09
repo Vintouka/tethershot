@@ -39,11 +39,21 @@ var _arms_bounce := 0.0
 @export var swing_accel := 700.0    # how hard left/right pushes while hanging on a taut rope (pumping the swing)
 @export var swing_drag := 0.25      # fraction of sideways speed lost per second while swinging (0 = never slows)
 
-@export_group("Pickup")
-@export var pickup_range := 48.0    # how close (px) the player must be to an arrow's shaft to pick it up with the interact key
+@export_group("Interact Prompt")
+@export var interact_prompt_text := "[E] Interact"
+@export var interact_prompt_offset := Vector2(0.0, -48.0)   # where the prompt sits, relative to the player's centre (negative y = above the head)
+@export var interact_prompt_font_size := 14
 
 @export_group("Drop Through")
 @export var drop_through_delay := 0.25   # holding down: seconds after landing on a one-way platform before dropping through it
+
+@export_group("Death Poof")
+@export_file("*.png") var death_poof_sheet_path := "res://image_assets/CHAR_poof-Sheet.png"   # the sprite sheet to play from
+@export var death_poof_frames := 7      # only the last this-many frames of the sheet are played
+@export var death_poof_fps := 40.0      # playback speed (7 frames at 40 fps is about 0.18 seconds)
+@export var death_poof_frame_size := Vector2.ZERO   # size of one frame in px; (0, 0) = square frames the height of the sheet
+@export var death_poof_grow := 2.0      # the poof's size at the end of the animation, as a multiple of its starting size
+@export var death_poof_fade := true     # fade from fully visible to transparent over the animation
 
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
@@ -51,6 +61,7 @@ var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
 var _aiming := false
 var _dead := false
+var _interact_prompt: Label = null   # the "[E] Interact" text above the player's head
 var _arrow_gravity_scale := 1.0
 var _arrow_hit_mask := 1
 var _use_rope_arrows := false
@@ -79,6 +90,7 @@ func _ready():
 		add_child(aim_line)
 	_style_aim_line()
 	aim_line.clear_points()
+	_create_interact_prompt()
 
 	if arrow_scene == null:
 		push_warning("Player: assign arrow_scene in the Inspector")
@@ -136,6 +148,45 @@ func _physics_process(delta):
 
 func _process(delta: float) -> void:
 	_update_arms(delta)
+	_update_interact_prompt()
+
+
+# --- Interact prompt ----------------------------------------------------------
+
+# Builds the "[E] Interact" label that floats above the player's head while something can be interacted with.
+# It is a plain child of the player (the sprite is flipped with flip_h, not by scaling, so the text never mirrors).
+func _create_interact_prompt() -> void:
+	_interact_prompt = Label.new()
+	_interact_prompt.name = "InteractPrompt"
+	_interact_prompt.text = interact_prompt_text
+	_interact_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_interact_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_interact_prompt.add_theme_font_size_override(&"font_size", interact_prompt_font_size)
+	_interact_prompt.add_theme_color_override(&"font_color", Color.WHITE)
+	_interact_prompt.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_interact_prompt.add_theme_constant_override(&"outline_size", 4)
+	_interact_prompt.z_index = 100
+	_interact_prompt.visible = false
+	add_child(_interact_prompt)
+	# Centre the label on the offset point (its size is known once it has its text and font)
+	_interact_prompt.size = _interact_prompt.get_minimum_size()
+	_interact_prompt.position = interact_prompt_offset - _interact_prompt.size * 0.5
+
+
+# True while pressing the interact key would do something: standing at a lever, or inside an unlocked exit
+func _can_interact() -> bool:
+	if _dead:
+		return false
+	for group in [&"level_goal", &"lever"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if node.has_method(&"can_interact") and node.can_interact():
+				return true
+	return false
+
+
+func _update_interact_prompt() -> void:
+	if _interact_prompt != null:
+		_interact_prompt.visible = _can_interact()
 
 # Arms point where the body faces, and only swing toward the mouse while the bow is drawn.
 # Facing left mirrors the whole pivot (scale.y = -1) instead of flipping the sprite, so any
@@ -491,6 +542,12 @@ func hit_by_projectile(_projectile):
 	die()
 
 
+# Arrows kill the player but carry on flying through them (they don't stick), so nothing freezes
+# in mid-air while the death poof plays. Everything freezes together when the level end menu pauses the game.
+func projectile_passes_through() -> bool:
+	return true
+
+
 # Kills the player and shows the "You Died" menu (Retry / Level Select / Main Menu).
 # Arrows, spikes and any other hazard end up here.
 func die() -> void:
@@ -499,7 +556,13 @@ func die() -> void:
 	_dead = true
 	_aiming = false
 	aim_line.clear_points()
+	_arms_pivot.hide()   # the arms vanish on the same frame the poof starts
 	died.emit()
+
+	# Poof first (instantly, and fast), then the level end menu
+	await _play_death_poof()
+	if not is_inside_tree():
+		return   # the level was restarted or left while the poof played
 
 	var game_manager := get_node_or_null("/root/GameManager")
 	if game_manager != null:
@@ -508,58 +571,71 @@ func die() -> void:
 		get_tree().reload_current_scene()
 
 
-# --- Picking up arrows --------------------------------------------------------
-
-func _unhandled_input(event: InputEvent) -> void:
-	if _dead or not InputMap.has_action(&"interact") or not event.is_action_pressed(&"interact"):
+# Swaps the player's sprite for the last `death_poof_frames` frames of CHAR_poof-Sheet and plays
+# them once, growing and fading out as it goes, then returns. Built here from the sheet so no
+# SpriteFrames needs setting up by hand. Assumes the sheet is one row of equal frames; set
+# death_poof_frame_size if they aren't square.
+func _play_death_poof() -> void:
+	if not ResourceLoader.exists(death_poof_sheet_path):
+		push_warning("Player: death poof sheet not found at %s" % death_poof_sheet_path)
 		return
-	# Walking into an open exit, or standing next to a lever, takes priority over picking an arrow up
-	for goal in get_tree().get_nodes_in_group(&"level_goal"):
-		if goal.has_method(&"can_interact") and goal.can_interact():
-			return
-	for lever in get_tree().get_nodes_in_group(&"lever"):
-		if lever.has_method(&"can_interact") and lever.can_interact():
-			return
-	var arrow := _nearest_stuck_arrow()
-	if arrow == null:
+	var sheet := load(death_poof_sheet_path) as Texture2D
+	if sheet == null:
 		return
-	get_viewport().set_input_as_handled()
-	pick_up_arrow(arrow)
+
+	var frame_size := Vector2i(death_poof_frame_size)
+	if frame_size.x <= 0 or frame_size.y <= 0:
+		frame_size = Vector2i(sheet.get_height(), sheet.get_height())   # square frames, one row
+	var columns := maxi(sheet.get_width() / frame_size.x, 1)
+	var first := maxi(columns - death_poof_frames, 0)   # skip everything but the last N frames
+
+	var frames := SpriteFrames.new()
+	frames.add_animation(&"poof")
+	frames.set_animation_loop(&"poof", false)
+	frames.set_animation_speed(&"poof", death_poof_fps)
+	for i in range(first, columns):
+		var atlas := AtlasTexture.new()
+		atlas.atlas = sheet
+		atlas.region = Rect2(i * frame_size.x, 0, frame_size.x, frame_size.y)
+		atlas.filter_clip = true
+		frames.add_frame(&"poof", atlas)
+
+	# The player keeps being simulated while the poof plays (it still falls and rides moving platforms),
+	# so nothing in the level freezes until the level end menu pauses the whole game.
+	var poof := AnimatedSprite2D.new()
+	poof.sprite_frames = frames
+	poof.scale = _sprite.scale
+	poof.position = _sprite.position
+	poof.offset = _sprite.offset
+	poof.centered = _sprite.centered
+	poof.flip_h = _sprite.flip_h
+	poof.texture_filter = _sprite.texture_filter
+	poof.z_index = _sprite.z_index + 1
+	add_child(poof)
+	_sprite.hide()
+
+	# Grow and fade over exactly as long as the animation takes
+	var duration := frames.get_frame_count(&"poof") / maxf(death_poof_fps, 0.001)
+	var tween := create_tween().set_parallel(true)
+	tween.tween_property(poof, "scale", _sprite.scale * death_poof_grow, duration)
+	if death_poof_fade:
+		tween.tween_property(poof, "modulate:a", 0.0, duration)
+
+	poof.play(&"poof")
+	await poof.animation_finished
+	if tween.is_valid():
+		tween.kill()
+	poof.hide()
 
 
-# The stuck arrow whose shaft (tip to tail) is closest to the player, within pickup_range
-func _nearest_stuck_arrow() -> Arrow:
-	var best: Arrow = null
-	var best_dist := pickup_range
-	for node in get_tree().get_nodes_in_group(&"stuck_arrows"):
-		var arrow := node as Arrow
-		if arrow == null or arrow.is_queued_for_deletion() or arrow.is_physics_processing():
-			continue
-		var tip := arrow.global_position
-		var tail := tip + (arrow.get_rope_anchor().global_position - tip) * 2.0
-		var d := global_position.distance_to(Geometry2D.get_closest_point_to_segment(global_position, tip, tail))
-		if d <= best_dist:
-			best_dist = d
-			best = arrow
-	return best
+# --- Arrows being destroyed ----------------------------------------------------
 
-
-# Removes a stuck arrow. If it was holding the player (and the rope is still there), the player is
-# untethered and rope arrows start over from the first one. If it was one end of a rope between two
-# arrows, that rope is cut at this end. Also callable from other scripts.
-func pick_up_arrow(arrow: Arrow) -> void:
-	var anchor := arrow.get_rope_anchor()
+# Called by Arrow.destroy() on the player when a stuck arrow is destroyed (a flying arrow hit it). If it was
+# the arrow holding the player (and the rope is still there), the player is untethered and rope arrows start
+# over from the first one. Arrows can no longer be picked up.
+func arrow_removed(arrow: Arrow) -> void:
 	if arrow == _anchor_arrow:
 		release_tether()   # frees the rope to the player (if it still exists) and forgets the arrow
-
-	for node in get_tree().get_nodes_in_group(&"ropes"):
-		var rope := node as Rope
-		if rope == null or rope.trailing or rope.is_queued_for_deletion():
-			continue
-		if rope.node_a == anchor or rope.node_b == anchor:
-			rope.snap(anchor.global_position)   # cut right at this arrow, so the rest hangs from the other end
-
-	arrow.queue_free()
 
 
 # --- Arrow types ------------------------------------------------------------

@@ -39,6 +39,7 @@ func _ready() -> void:
 		return
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
+	add_to_group(&"level_goal")   # the player checks this group to show its "[E] Interact" prompt
 	if not InputMap.has_action(interact_action):
 		push_warning("LevelGoal: input action '%s' doesn't exist (Project Settings > Input Map)." % interact_action)
 
