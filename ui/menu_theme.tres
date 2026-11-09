@@ -1,9 +1,11 @@
 [gd_resource type="Theme" format=3 uid="uid://bjp5smebn2k3e"]
 
-[ext_resource type="Texture2D" path="res://image_assets/textboxT.png" id="1_3ymh7"]
-[ext_resource type="Script" path="res://ui/filled_frame_stylebox.gd" id="2_ena0y"]
+[ext_resource type="Texture2D" uid="uid://b1ldh4ep2hha7" path="res://image_assets/textboxT.png" id="1_3ymh7"]
+[ext_resource type="Script" uid="uid://2gmuhk7xh7pb" path="res://ui/filled_frame_stylebox.gd" id="2_ena0y"]
 
 [sub_resource type="StyleBox" id="StyleBox_sojpq"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 24.0
 content_margin_top = 14.0
 content_margin_right = 24.0
@@ -26,6 +28,8 @@ expand_margin_right = 3.0
 expand_margin_bottom = 3.0
 
 [sub_resource type="StyleBox" id="StyleBox_w5svx"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 24.0
 content_margin_top = 14.0
 content_margin_right = 24.0
@@ -36,6 +40,8 @@ fill_color = Color(0.27, 0.3, 0.37, 1)
 frame_modulate = Color(0.8, 0.88, 1, 1)
 
 [sub_resource type="StyleBox" id="StyleBox_fvhrp"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 24.0
 content_margin_top = 14.0
 content_margin_right = 24.0
@@ -45,6 +51,8 @@ frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.18, 0.18, 0.19, 1)
 
 [sub_resource type="StyleBox" id="StyleBox_il8ly"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 24.0
 content_margin_top = 14.0
 content_margin_right = 24.0
@@ -53,36 +61,6 @@ script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.11, 0.13, 0.17, 1)
 frame_modulate = Color(0.7, 0.82, 0.98, 1)
-
-[sub_resource type="StyleBox" id="completed_normal"]
-content_margin_left = 24.0
-content_margin_top = 14.0
-content_margin_right = 24.0
-content_margin_bottom = 14.0
-script = ExtResource("2_ena0y")
-frame_texture = ExtResource("1_3ymh7")
-fill_color = Color(0.2, 0.18, 0.14, 1)
-frame_modulate = Color(1, 0.84, 0.4, 1)
-
-[sub_resource type="StyleBox" id="completed_hover"]
-content_margin_left = 24.0
-content_margin_top = 14.0
-content_margin_right = 24.0
-content_margin_bottom = 14.0
-script = ExtResource("2_ena0y")
-frame_texture = ExtResource("1_3ymh7")
-fill_color = Color(0.32, 0.27, 0.15, 1)
-frame_modulate = Color(1, 0.93, 0.6, 1)
-
-[sub_resource type="StyleBox" id="completed_pressed"]
-content_margin_left = 24.0
-content_margin_top = 14.0
-content_margin_right = 24.0
-content_margin_bottom = 14.0
-script = ExtResource("2_ena0y")
-frame_texture = ExtResource("1_3ymh7")
-fill_color = Color(0.13, 0.1, 0.05, 1)
-frame_modulate = Color(0.92, 0.66, 0.2, 1)
 
 [sub_resource type="StyleBoxFlat" id="completed_focus"]
 draw_center = false
@@ -95,6 +73,42 @@ expand_margin_left = 3.0
 expand_margin_top = 3.0
 expand_margin_right = 3.0
 expand_margin_bottom = 3.0
+
+[sub_resource type="StyleBox" id="completed_hover"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = 24.0
+content_margin_top = 14.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+script = ExtResource("2_ena0y")
+frame_texture = ExtResource("1_3ymh7")
+fill_color = Color(0.32, 0.27, 0.15, 1)
+frame_modulate = Color(1, 0.93, 0.6, 1)
+
+[sub_resource type="StyleBox" id="completed_normal"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = 24.0
+content_margin_top = 14.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+script = ExtResource("2_ena0y")
+frame_texture = ExtResource("1_3ymh7")
+fill_color = Color(0.2, 0.18, 0.14, 1)
+frame_modulate = Color(1, 0.84, 0.4, 1)
+
+[sub_resource type="StyleBox" id="completed_pressed"]
+resource_local_to_scene = false
+resource_name = ""
+content_margin_left = 24.0
+content_margin_top = 14.0
+content_margin_right = 24.0
+content_margin_bottom = 14.0
+script = ExtResource("2_ena0y")
+frame_texture = ExtResource("1_3ymh7")
+fill_color = Color(0.13, 0.1, 0.05, 1)
+frame_modulate = Color(0.92, 0.66, 0.2, 1)
 
 [sub_resource type="StyleBoxFlat" id="slider_fill"]
 content_margin_top = 6.0
@@ -115,6 +129,8 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBox" id="StyleBox_ww0eg"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 24.0
 content_margin_top = 14.0
 content_margin_right = 24.0
@@ -125,6 +141,8 @@ fill_color = Color(0.15, 0.15, 0.16, 1)
 frame_modulate = Color(0.6, 0.6, 0.6, 1)
 
 [sub_resource type="StyleBox" id="panel"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 0.0
 content_margin_top = 0.0
 content_margin_right = 0.0
@@ -142,6 +160,8 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [sub_resource type="StyleBox" id="popup_panel"]
+resource_local_to_scene = false
+resource_name = ""
 content_margin_left = 34.0
 content_margin_top = 28.0
 content_margin_right = 30.0

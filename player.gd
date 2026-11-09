@@ -39,8 +39,10 @@ var _arms_bounce := 0.0
 @export var swing_accel := 700.0    # how hard left/right pushes while hanging on a taut rope (pumping the swing)
 @export var swing_drag := 0.25      # fraction of sideways speed lost per second while swinging (0 = never slows)
 
-@export_group("Pickup")
-@export var pickup_range := 48.0    # how close (px) the player must be to an arrow's shaft to pick it up with the interact key
+@export_group("Interact Prompt")
+@export var interact_prompt_text := "[E] Interact"
+@export var interact_prompt_offset := Vector2(0.0, -48.0)   # where the prompt sits, relative to the player's centre (negative y = above the head)
+@export var interact_prompt_font_size := 14
 
 @export_group("Drop Through")
 @export var drop_through_delay := 0.25   # holding down: seconds after landing on a one-way platform before dropping through it
@@ -59,6 +61,7 @@ var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
 var _aiming := false
 var _dead := false
+var _interact_prompt: Label = null   # the "[E] Interact" text above the player's head
 var _arrow_gravity_scale := 1.0
 var _arrow_hit_mask := 1
 var _use_rope_arrows := false
@@ -87,6 +90,7 @@ func _ready():
 		add_child(aim_line)
 	_style_aim_line()
 	aim_line.clear_points()
+	_create_interact_prompt()
 
 	if arrow_scene == null:
 		push_warning("Player: assign arrow_scene in the Inspector")
@@ -144,6 +148,45 @@ func _physics_process(delta):
 
 func _process(delta: float) -> void:
 	_update_arms(delta)
+	_update_interact_prompt()
+
+
+# --- Interact prompt ----------------------------------------------------------
+
+# Builds the "[E] Interact" label that floats above the player's head while something can be interacted with.
+# It is a plain child of the player (the sprite is flipped with flip_h, not by scaling, so the text never mirrors).
+func _create_interact_prompt() -> void:
+	_interact_prompt = Label.new()
+	_interact_prompt.name = "InteractPrompt"
+	_interact_prompt.text = interact_prompt_text
+	_interact_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_interact_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_interact_prompt.add_theme_font_size_override(&"font_size", interact_prompt_font_size)
+	_interact_prompt.add_theme_color_override(&"font_color", Color.WHITE)
+	_interact_prompt.add_theme_color_override(&"font_outline_color", Color.BLACK)
+	_interact_prompt.add_theme_constant_override(&"outline_size", 4)
+	_interact_prompt.z_index = 100
+	_interact_prompt.visible = false
+	add_child(_interact_prompt)
+	# Centre the label on the offset point (its size is known once it has its text and font)
+	_interact_prompt.size = _interact_prompt.get_minimum_size()
+	_interact_prompt.position = interact_prompt_offset - _interact_prompt.size * 0.5
+
+
+# True while pressing the interact key would do something: standing at a lever, or inside an unlocked exit
+func _can_interact() -> bool:
+	if _dead:
+		return false
+	for group in [&"level_goal", &"lever"]:
+		for node in get_tree().get_nodes_in_group(group):
+			if node.has_method(&"can_interact") and node.can_interact():
+				return true
+	return false
+
+
+func _update_interact_prompt() -> void:
+	if _interact_prompt != null:
+		_interact_prompt.visible = _can_interact()
 
 # Arms point where the body faces, and only swing toward the mouse while the bow is drawn.
 # Facing left mirrors the whole pivot (scale.y = -1) instead of flipping the sprite, so any
@@ -585,58 +628,14 @@ func _play_death_poof() -> void:
 	poof.hide()
 
 
-# --- Picking up arrows --------------------------------------------------------
+# --- Arrows being destroyed ----------------------------------------------------
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _dead or not InputMap.has_action(&"interact") or not event.is_action_pressed(&"interact"):
-		return
-	# Walking into an open exit, or standing next to a lever, takes priority over picking an arrow up
-	for goal in get_tree().get_nodes_in_group(&"level_goal"):
-		if goal.has_method(&"can_interact") and goal.can_interact():
-			return
-	for lever in get_tree().get_nodes_in_group(&"lever"):
-		if lever.has_method(&"can_interact") and lever.can_interact():
-			return
-	var arrow := _nearest_stuck_arrow()
-	if arrow == null:
-		return
-	get_viewport().set_input_as_handled()
-	pick_up_arrow(arrow)
-
-
-# The stuck arrow whose shaft (tip to tail) is closest to the player, within pickup_range
-func _nearest_stuck_arrow() -> Arrow:
-	var best: Arrow = null
-	var best_dist := pickup_range
-	for node in get_tree().get_nodes_in_group(&"stuck_arrows"):
-		var arrow := node as Arrow
-		if arrow == null or arrow.is_queued_for_deletion() or arrow.is_physics_processing():
-			continue
-		var tip := arrow.global_position
-		var tail := tip + (arrow.get_rope_anchor().global_position - tip) * 2.0
-		var d := global_position.distance_to(Geometry2D.get_closest_point_to_segment(global_position, tip, tail))
-		if d <= best_dist:
-			best_dist = d
-			best = arrow
-	return best
-
-
-# Removes a stuck arrow. If it was holding the player (and the rope is still there), the player is
-# untethered and rope arrows start over from the first one. If it was one end of a rope between two
-# arrows, that rope is cut at this end. Also callable from other scripts.
-func pick_up_arrow(arrow: Arrow) -> void:
-	var anchor := arrow.get_rope_anchor()
+# Called by Arrow.destroy() on the player when a stuck arrow is destroyed (a flying arrow hit it). If it was
+# the arrow holding the player (and the rope is still there), the player is untethered and rope arrows start
+# over from the first one. Arrows can no longer be picked up.
+func arrow_removed(arrow: Arrow) -> void:
 	if arrow == _anchor_arrow:
 		release_tether()   # frees the rope to the player (if it still exists) and forgets the arrow
-
-	for node in get_tree().get_nodes_in_group(&"ropes"):
-		var rope := node as Rope
-		if rope == null or rope.trailing or rope.is_queued_for_deletion():
-			continue
-		if rope.node_a == anchor or rope.node_b == anchor:
-			rope.snap(anchor.global_position)   # cut right at this arrow, so the rest hangs from the other end
-
-	arrow.queue_free()
 
 
 # --- Arrow types ------------------------------------------------------------
