@@ -28,10 +28,6 @@ triggers = [NodePath("../Lever"), NodePath("../Lever2")]
 [node name="Player" parent="." index="5" unique_id=448157502]
 position = Vector2(-3, -39)
 
-[node name="Icon" parent="HUD/Root/ArrowSlot/ArrowButton" parent_id_path=PackedInt32Array(1794036010) index="0" unique_id=741986337]
-grow_horizontal = 2
-grow_vertical = 2
-
 [node name="ArrowShooter" parent="." index="7" unique_id=1729186512 instance=ExtResource("2_h518d")]
 position = Vector2(688, -80)
 direction = 3
@@ -70,6 +66,7 @@ position = Vector2(336, 48)
 direction = 0
 interval = 2.0
 arrow_gravity_scale = 1.0
+stuck_arrow_lifetime = 2.0
 triggers = [NodePath("../Lever")]
 
 [node name="ArrowShooter4" parent="." index="15" unique_id=549296864 node_paths=PackedStringArray("triggers") instance=ExtResource("2_h518d")]
@@ -77,6 +74,7 @@ position = Vector2(80, 16)
 direction = 0
 interval = 2.0
 arrow_gravity_scale = 1.0
+stuck_arrow_lifetime = 2.0
 triggers = [NodePath("../Lever")]
 
 [node name="ArrowShooter3" parent="." index="16" unique_id=190496055 node_paths=PackedStringArray("triggers") instance=ExtResource("2_h518d")]
@@ -84,6 +82,7 @@ position = Vector2(592, 48)
 direction = 0
 interval = 2.0
 arrow_gravity_scale = 1.0
+stuck_arrow_lifetime = 2.0
 triggers = [NodePath("../Lever")]
 
 [node name="TextBillboard" parent="." index="17" unique_id=1135531470 instance=ExtResource("5_didps")]
