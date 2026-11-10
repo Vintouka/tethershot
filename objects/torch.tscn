@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://dcf6yypr0esi6" path="res://image_assets/Torch.png" id="2_tex"]
 
 [node name="Torch" type="Node2D" unique_id=984167495]
+z_index = -1
 script = ExtResource("1_script")
 glow_radius = 150.0
 glow_strength = 0.3

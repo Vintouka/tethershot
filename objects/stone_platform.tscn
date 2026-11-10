@@ -6,6 +6,7 @@
 size = Vector2(128, 64)
 
 [node name="StonePlatform" type="RigidBody2D" unique_id=1238144435]
+z_index = 1
 can_sleep = false
 continuous_cd = 1
 angular_damp = 1.0

@@ -20,6 +20,7 @@ var last_started_level: int = 0
 
 var _level_number_regex := RegEx.new()
 var _level_end_menu: Node  # win/lose overlay, see ui/level_end_menu.gd
+var _pause_menu: Node      # in-level pause menu, see ui/pause_menu.gd
 
 
 func _ready() -> void:
@@ -27,7 +28,8 @@ func _ready() -> void:
 	_level_number_regex.compile("level_(\\d+)\\.tscn$")
 	var pause_scene := load(PAUSE_MENU_SCENE) as PackedScene
 	if pause_scene:
-		add_child(pause_scene.instantiate())
+		_pause_menu = pause_scene.instantiate()
+		add_child(_pause_menu)
 	else:
 		push_error("GameManager: could not load %s" % PAUSE_MENU_SCENE)
 	var end_menu_scene := load(LEVEL_END_MENU_SCENE) as PackedScene
@@ -41,6 +43,14 @@ func _ready() -> void:
 ## True while the level complete / failed overlay is showing (the pause menu must not open over it).
 func is_level_end_menu_open() -> bool:
 	return _level_end_menu != null and _level_end_menu.is_open()
+
+
+## Opens the in-level pause menu (used by the HUD's hamburger button). Same as pressing Esc.
+func open_pause_menu() -> void:
+	if _pause_menu == null or not is_in_level() or is_level_end_menu_open():
+		return
+	if not _pause_menu.is_open():
+		_pause_menu.pause()
 
 
 ## Lets the gameplay movement actions drive UI navigation too, so WASD (or whatever move_* is

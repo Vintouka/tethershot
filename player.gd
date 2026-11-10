@@ -1,6 +1,8 @@
 extends CharacterBody2D
 
 signal died
+## Emitted whenever the equipped arrow type changes (keybind or HUD click). true = rope arrow.
+signal arrow_type_changed(use_rope: bool)
 
 const SPEED = 300.0
 const JUMP_VELOCITY = -500.0
@@ -61,6 +63,9 @@ var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
 var _aiming := false
 var _dead := false
+var _frozen := false                 # true once the player has used the level exit: no movement, no input, can't die
+## Read by Rope: while true the rope treats the player as a fixed anchor, so it can never drag a frozen player along.
+var rope_pinned := false
 var _interact_prompt: Label = null   # the "[E] Interact" text above the player's head
 var _arrow_gravity_scale := 1.0
 var _arrow_hit_mask := 1
@@ -73,6 +78,7 @@ var _rope_taut_frame := -1000
 var _floor_time := 0.0              # seconds spent on the floor since the last landing
 var _drop_rids: Array[RID] = []     # one-way platforms we are currently dropping through
 var _drop_airborne := false         # true once we have actually left the floor after starting a drop
+var _ride_bodies: Array[RigidBody2D] = []   # physics platforms we stand on and are not colliding with for this physics step (see _update_ride_exceptions)
 
 func _ready():
 	add_to_group("player")
@@ -116,6 +122,12 @@ func _style_aim_line():
 	aim_line.default_color = Color(1, 1, 1, aim_alpha)
 
 func _physics_process(delta):
+	if _frozen:
+		# Stopped in place at the level exit: no gravity, no input, no movement (see freeze_for_goal)
+		velocity = Vector2.ZERO
+		return
+
+	_release_ride_exceptions()   # collide with the platform we stood on normally while we move (see below)
 	_update_drop_through()
 
 	if not is_on_floor():
@@ -143,12 +155,47 @@ func _physics_process(delta):
 		velocity.x *= maxf(1.0 - swing_drag * delta, 0.0)
 
 	move_and_slide()
+	_update_ride_exceptions()
 	_update_animation(direction, delta)
 	_push_bodies(direction, delta)
 
 func _process(delta: float) -> void:
 	_update_arms(delta)
 	_update_interact_prompt()
+
+
+# --- Riding physics platforms ---------------------------------------------------
+
+# The player is a kinematic body, which the physics engine treats as immovable. A loose physics platform (a RigidBody2D)
+# lifted by a rope could therefore never rise into a player standing on it: the player only follows once the platform
+# is already moving, and the platform can't move because the player blocks it. So the player has no say over a platform
+# it stands on: right after moving, the player stops colliding with it for the physics step (the platform lifts freely,
+# and the player adds no weight), and at the start of the next frame the collision is back so the player can stand on
+# it, ride it and walk into it normally.
+func _update_ride_exceptions() -> void:
+	if not is_on_floor():
+		return
+	var me := get_rid()
+	var min_dot := cos(floor_max_angle) - 0.001
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var body := hit.get_collider() as RigidBody2D
+		if body == null or body.freeze or _ride_bodies.has(body):
+			continue
+		if hit.get_normal().dot(up_direction) < min_dot:
+			continue   # a side hit, not something we are standing on
+		_ride_bodies.append(body)
+		PhysicsServer2D.body_add_collision_exception(me, body.get_rid())
+
+
+func _release_ride_exceptions() -> void:
+	if _ride_bodies.is_empty():
+		return
+	var me := get_rid()
+	for body in _ride_bodies:
+		if is_instance_valid(body):
+			PhysicsServer2D.body_remove_collision_exception(me, body.get_rid())
+	_ride_bodies.clear()
 
 
 # --- Interact prompt ----------------------------------------------------------
@@ -175,7 +222,7 @@ func _create_interact_prompt() -> void:
 
 # True while pressing the interact key would do something: standing at a lever, or inside an unlocked exit
 func _can_interact() -> bool:
-	if _dead:
+	if _dead or _frozen:
 		return false
 	for group in [&"level_goal", &"lever"]:
 		for node in get_tree().get_nodes_in_group(group):
@@ -262,7 +309,9 @@ func _handle_aiming():
 		return
 
 	if Input.is_action_just_pressed("shoot"):
-		_aiming = true
+		# Clicking a HUD button (arrow switcher, menu) must not also start drawing the bow
+		if get_viewport().gui_get_hovered_control() == null:
+			_aiming = true
 
 	if not _aiming:
 		return
@@ -548,11 +597,29 @@ func projectile_passes_through() -> bool:
 	return true
 
 
+# Called by the LevelGoal the moment the player uses it. The player stops dead where it stands: no movement, no
+# jumping, no aiming or shooting, no arrow switching, and nothing can kill it any more (die() does nothing).
+# A taut rope can't drag it either (rope_pinned). There is no way back: the level is over.
+func freeze_for_goal() -> void:
+	if _frozen or _dead:
+		return
+	_frozen = true
+	rope_pinned = true
+	_aiming = false
+	velocity = Vector2.ZERO
+	aim_line.clear_points()
+	_landing = false
+	if is_on_floor():
+		_sprite.play(&"idle")   # don't freeze in the middle of a run cycle
+	else:
+		_sprite.pause()         # frozen in the air: keep the jump pose
+
+
 # Kills the player and shows the "You Died" menu (Retry / Level Select / Main Menu).
 # Arrows, spikes and any other hazard end up here.
 func die() -> void:
-	if _dead:
-		return
+	if _dead or _frozen:
+		return   # a player standing in the opened exit can't be killed
 	_dead = true
 	_aiming = false
 	aim_line.clear_points()
@@ -647,10 +714,20 @@ func _current_arrow_scene() -> PackedScene:
 
 
 func _toggle_arrow_type():
-	if rope_arrow_scene == null:
+	toggle_arrow_type()
+
+
+## Switches between normal and rope arrows. Used by the switch_arrow keybind and the HUD arrow button.
+func toggle_arrow_type() -> void:
+	if rope_arrow_scene == null or _dead or _frozen:
 		return
 	_use_rope_arrows = not _use_rope_arrows
 	_read_arrow_stats()
+	arrow_type_changed.emit(_use_rope_arrows)
+
+
+func is_using_rope_arrows() -> bool:
+	return _use_rope_arrows
 
 
 # Read the arrow's own settings so the preview always matches the real flight

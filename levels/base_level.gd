@@ -6,6 +6,11 @@ signal level_completed
 
 
 func _ready() -> void:
+	# In the editor the HUD is parked far to the left (its CanvasLayer offset) so it isn't in the way of the level.
+	# This script doesn't run in the editor, so in the game the HUD is put back where it belongs.
+	var hud := get_node_or_null("HUD") as CanvasLayer
+	if hud != null:
+		hud.offset = Vector2.ZERO
 	# Children are ready before their parent, so every goal has already joined its group
 	for goal in get_tree().get_nodes_in_group(&"level_goal"):
 		if is_ancestor_of(goal):

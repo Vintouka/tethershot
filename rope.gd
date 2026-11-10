@@ -1239,7 +1239,9 @@ class End:
 				inv_inertia = 1.0 / maxf(shape_info[1], 0.001)
 				var com_local: Vector2 = rb.center_of_mass if rb.center_of_mass_mode == RigidBody2D.CENTER_OF_MASS_MODE_CUSTOM else shape_info[0]
 				lever = node.to_global(offset) - rb.to_global(com_local)
-		elif body is CharacterBody2D:
+		elif body is CharacterBody2D and not bool(body.get("rope_pinned")):
+			# (a character that says `rope_pinned` is held still, e.g. the player at the level exit: it counts as a
+			# fixed anchor, so the rope can never pull it along)
 			kind = CHARACTER
 			# A script can declare `var rope_mass` to say how heavy it is (default 1)
 			var m = body.get("rope_mass")

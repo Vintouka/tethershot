@@ -6,6 +6,7 @@
 size = Vector2(128, 32)
 
 [node name="WoodPlatform" type="RigidBody2D" unique_id=2087536384]
+z_index = 1
 can_sleep = false
 continuous_cd = 1
 angular_damp = 1.0
