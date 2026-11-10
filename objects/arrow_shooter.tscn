@@ -7,6 +7,7 @@
 size = Vector2(32, 32)
 
 [node name="ArrowShooter" type="StaticBody2D" unique_id=1729186512]
+z_index = 16
 script = ExtResource("1_script")
 arrow_speed = 1500.0
 
