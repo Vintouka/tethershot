@@ -6,11 +6,13 @@
 [ext_resource type="TileSet" uid="uid://c3lvsbqj2pey1" path="res://tilesets/world_tileset.tres" id="2_ew5uy"]
 [ext_resource type="Script" uid="uid://mpawo6xor8h8" path="res://levels/camera_bounds.gd" id="2_maq6b"]
 [ext_resource type="Script" uid="uid://crvh1qjkyqunq" path="res://levels/background.gd" id="3_63c5o"]
-[ext_resource type="Shader" uid="uid://4sat1q1byccl" path="res://levels/solid_wall.gdshader" id="3_p5284"]
 [ext_resource type="Script" uid="uid://bplfbt6rgn558" path="res://levels/terrain.gd" id="3_satuh"]
 [ext_resource type="PackedScene" uid="uid://dx3v1vyh371gw" path="res://objects/level_goal.tscn" id="8_0rg8l"]
 [ext_resource type="Texture2D" uid="uid://c25rg40qn5hg5" path="res://image_assets/SpikesUp.png" id="8_dx6c5"]
 [ext_resource type="Script" uid="uid://c56le13gaxwip" path="res://levels/spike_layer.gd" id="8_n8wy4"]
+[ext_resource type="Script" uid="uid://brsaevvjf3avk" path="res://ui/arrow_hud.gd" id="11_upde5"]
+[ext_resource type="Theme" uid="uid://bjp5smebn2k3e" path="res://ui/menu_theme.tres" id="12_406qh"]
+[ext_resource type="Texture2D" uid="uid://bnjp5nngjtq6r" path="res://image_assets/ARROW.png" id="13_jldy4"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_0rg8l"]
 texture = ExtResource("1_maq6b")
@@ -20,26 +22,6 @@ texture_region_size = Vector2i(32, 32)
 [sub_resource type="TileSet" id="TileSet_p5284"]
 tile_size = Vector2i(32, 32)
 sources/1 = SubResource("TileSetAtlasSource_0rg8l")
-
-[sub_resource type="Image" id="Image_dx6c5"]
-data = {
-"data": PackedByteArray("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"),
-"format": "Red8",
-"height": 2,
-"mipmaps": false,
-"width": 30
-}
-
-[sub_resource type="ImageTexture" id="ImageTexture_46036"]
-image = SubResource("Image_dx6c5")
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_6sj1v"]
-shader = ExtResource("3_p5284")
-shader_parameter/grid_tex = SubResource("ImageTexture_46036")
-shader_parameter/map_size = Vector2(30, 2)
-shader_parameter/rect_origin = Vector2(50, 71)
-shader_parameter/tile_size = Vector2(32, 32)
-shader_parameter/max_distance = 4.0
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_5mwf5"]
 texture = ExtResource("8_dx6c5")
@@ -82,12 +64,13 @@ tile_set = ExtResource("2_ew5uy")
 script = ExtResource("3_63c5o")
 
 [node name="Terrain" type="TileMapLayer" parent="." unique_id=1450777817]
+z_index = 11
 texture_filter = 1
-material = SubResource("ShaderMaterial_6sj1v")
 tile_map_data = PackedByteArray("AAAyAEgAAgAAAAEAAAAzAEgAAgAAAAEAAAA0AEgAAgAAAAEAAAA1AEgAAgAAAAEAAAA2AEgAAgAAAAEAAAA3AEgAAgAAAAEAAAA4AEgAAgAAAAEAAAA5AEgAAgAAAAEAAAA6AEgAAgAAAAEAAAA7AEgAAgAAAAEAAAA8AEgAAgAAAAEAAAA9AEcAAgAAAAEAAAA+AEcAAgAAAAEAAAA/AEcAAgAAAAEAAABAAEcAAgAAAAEAAABBAEcAAgAAAAEAAABCAEcAAgAAAAEAAABDAEcAAgAAAAEAAABEAEcAAgAAAAEAAABFAEcAAgAAAAEAAABGAEcAAgAAAAEAAABHAEcAAgAAAAEAAABIAEcAAgAAAAEAAABJAEcAAgAAAAEAAABKAEcAAgAAAAEAAABLAEcAAgAAAAEAAABMAEcAAgAAAAEAAABNAEcAAgAAAAEAAABOAEcAAgAAAAEAAABPAEcAAgAAAAEAAAA=")
 tile_set = ExtResource("2_ew5uy")
 script = ExtResource("3_satuh")
 max_depth = 3
+darkest = 0.2
 
 [node name="SpikeLayer" type="TileMapLayer" parent="." unique_id=1403574758]
 tile_set = SubResource("TileSet_5mwf5")
@@ -100,3 +83,99 @@ collision_layer = 1
 
 [node name="Player" parent="." unique_id=448157502 instance=ExtResource("1_ew5uy")]
 position = Vector2(113, -114)
+death_poof_fps = 30.0
+
+[node name="HUD" type="CanvasLayer" parent="." unique_id=377280092]
+offset = Vector2(-4000, 0)
+transform = Transform2D(1, 0, 0, 1, -4000, 0)
+script = ExtResource("11_upde5")
+
+[node name="Root" type="Control" parent="HUD" unique_id=1120930734]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("12_406qh")
+
+[node name="ArrowSlot" type="VBoxContainer" parent="HUD/Root" unique_id=1999370403]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = 24.0
+offset_bottom = 51.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="ArrowButton" type="Button" parent="HUD/Root/ArrowSlot" unique_id=1794036010]
+custom_minimum_size = Vector2(140, 84)
+layout_mode = 2
+focus_mode = 0
+
+[node name="Icon" type="TextureRect" parent="HUD/Root/ArrowSlot/ArrowButton" unique_id=741986337]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 12.0
+offset_right = -14.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("13_jldy4")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ArrowLabel" type="Label" parent="HUD/Root/ArrowSlot" unique_id=770854838]
+layout_mode = 2
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+text = "Arrow"
+horizontal_alignment = 1
+
+[node name="MenuButton" type="Button" parent="HUD/Root" unique_id=1528673314]
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -100.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = 100.0
+grow_horizontal = 0
+focus_mode = 0
+
+[node name="Lines" type="VBoxContainer" parent="HUD/Root/MenuButton" unique_id=3494987]
+layout_mode = 0
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Line1" type="ColorRect" parent="HUD/Root/MenuButton/Lines" unique_id=806285700]
+custom_minimum_size = Vector2(36, 6)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.92941177, 0.92941177, 0.98039216, 1)
+
+[node name="Line2" type="ColorRect" parent="HUD/Root/MenuButton/Lines" unique_id=635692762]
+custom_minimum_size = Vector2(36, 6)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.92941177, 0.92941177, 0.98039216, 1)
+
+[node name="Line3" type="ColorRect" parent="HUD/Root/MenuButton/Lines" unique_id=907378542]
+custom_minimum_size = Vector2(36, 6)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+color = Color(0.92941177, 0.92941177, 0.98039216, 1)

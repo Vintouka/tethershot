@@ -92,10 +92,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open()
 
 
-# The player used the goal: show it open, then tell the level it's cleared
+# The player used the goal: freeze the player where it stands, show the goal open, then tell the level it's cleared
 func _open() -> void:
 	_state = State.OPEN
 	_update_sprite()
+	for body in get_tree().get_nodes_in_group(&"player"):
+		if body.has_method(&"freeze_for_goal"):
+			body.freeze_for_goal()
 	if open_delay > 0.0:
 		# Connected to a timer (not awaited) so nothing is left dangling if the level goes away first
 		get_tree().create_timer(open_delay).timeout.connect(_finish)
