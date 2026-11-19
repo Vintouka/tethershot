@@ -45,6 +45,7 @@ func launch(from: Vector2, vel: Vector2, from_shooter: CollisionObject2D = null)
 	velocity = vel
 	shooter = from_shooter
 	rotation = velocity.angle()
+	Sfx.play(&"arrow_shoot", from)   # the one place every arrow is fired from: player and shooters alike
 
 
 func _physics_process(delta: float):
@@ -266,6 +267,7 @@ func _stick(result: Dictionary):
 	global_position = result.position + tip_direction * stick_depth
 	set_physics_process(false)
 	add_to_group(&"stuck_arrows")   # a flying arrow that hits one of these destroys both
+	Sfx.play(&"arrow_hit", global_position)
 
 	if stick_to_target and target is Node2D:
 		reparent(target)   # keeps its world position

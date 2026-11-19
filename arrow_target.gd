@@ -92,6 +92,7 @@ func hit_by_projectile(arrow) -> void:
 	_track_arrow(arrow)
 	if not active:
 		active = true
+		Sfx.play(&"target_hit", global_position)
 		_play_hit_animation()
 	if reset_time > 0.0:
 		_hit_count += 1

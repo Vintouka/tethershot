@@ -142,6 +142,7 @@ func _physics_process(delta):
 				_drop_through_one_way()
 		if Input.is_action_just_pressed("move_up") and is_on_floor():
 			velocity.y = JUMP_VELOCITY
+			Sfx.play(&"player_jump")
 		if Input.is_action_just_pressed("switch_arrow"):
 			_toggle_arrow_type()
 		_handle_aiming()
@@ -278,6 +279,7 @@ func _update_animation(direction: float, delta: float) -> void:
 		if not _was_on_floor and _air_time >= land_min_air_time:
 			_landing = true
 			_sprite.play(&"land")
+			Sfx.play(&"player_land")
 			aim_line.clear_points()   # bow is lowered from the very first landing frame
 		_air_time = 0.0
 		if _landing and not _sprite.is_playing():
@@ -624,6 +626,7 @@ func die() -> void:
 	_aiming = false
 	aim_line.clear_points()
 	_arms_pivot.hide()   # the arms vanish on the same frame the poof starts
+	Sfx.play(&"player_death")
 	died.emit()
 
 	# Poof first (instantly, and fast), then the level end menu

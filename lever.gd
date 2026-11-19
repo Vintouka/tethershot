@@ -127,6 +127,7 @@ func set_side(new_side: LeverSide, animate := true) -> void:
 		return
 	_side = new_side
 	_apply_hitbox(new_side)
+	Sfx.play(&"lever", global_position)
 	if animate:
 		_play_flip(new_side)
 	else:

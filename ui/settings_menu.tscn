@@ -82,7 +82,7 @@ size_flags_horizontal = 3
 [node name="VolumeLabel" type="Label" parent="Center/Panel/Margin/Content/Options" unique_id=1505530503]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Volume"
+text = "Master Volume"
 
 [node name="VolumeRow" type="HBoxContainer" parent="Center/Panel/Margin/Content/Options" unique_id=1369902302]
 layout_mode = 2
@@ -94,12 +94,58 @@ custom_minimum_size = Vector2(160, 28)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
-value = 100.0
+value = 50.0
 
 [node name="VolumeValue" type="Label" parent="Center/Panel/Margin/Content/Options/VolumeRow" unique_id=184158380]
 custom_minimum_size = Vector2(70, 0)
 layout_mode = 2
-text = "100%"
+text = "50%"
+horizontal_alignment = 2
+
+[node name="MusicLabel" type="Label" parent="Center/Panel/Margin/Content/Options" unique_id=267357874]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Music Volume"
+
+[node name="MusicRow" type="HBoxContainer" parent="Center/Panel/Margin/Content/Options" unique_id=729939217]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="MusicSlider" type="HSlider" parent="Center/Panel/Margin/Content/Options/MusicRow" unique_id=559896287]
+custom_minimum_size = Vector2(160, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+value = 25.0
+
+[node name="MusicValue" type="Label" parent="Center/Panel/Margin/Content/Options/MusicRow" unique_id=50911031]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+text = "25%"
+horizontal_alignment = 2
+
+[node name="SfxLabel" type="Label" parent="Center/Panel/Margin/Content/Options" unique_id=193607775]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "SFX Volume"
+
+[node name="SfxRow" type="HBoxContainer" parent="Center/Panel/Margin/Content/Options" unique_id=1387382091]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="SfxSlider" type="HSlider" parent="Center/Panel/Margin/Content/Options/SfxRow" unique_id=337792360]
+custom_minimum_size = Vector2(160, 28)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+value = 50.0
+
+[node name="SfxValue" type="Label" parent="Center/Panel/Margin/Content/Options/SfxRow" unique_id=94966457]
+custom_minimum_size = Vector2(70, 0)
+layout_mode = 2
+text = "50%"
 horizontal_alignment = 2
 
 [node name="WipeButton" type="Button" parent="Center/Panel/Margin/Content" unique_id=423720721]

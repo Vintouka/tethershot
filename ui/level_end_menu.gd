@@ -37,6 +37,7 @@ func is_open() -> bool:
 ## The level was beaten. Offers Next Level when the following level's scene exists.
 func show_completed(level: int) -> void:
 	_next_level = level + 1
+	Sfx.play(&"level_complete")
 	_open("Level %d Complete!" % level, COMPLETE_COLOR, _game_manager.level_exists(_next_level))
 
 

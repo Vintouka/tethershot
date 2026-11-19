@@ -1,6 +1,6 @@
 class_name SettingsMenu
 extends Control
-## Settings overlay: resolution, display mode, volume, and (main menu only) wiping save data.
+## Settings overlay: resolution, display mode, volume (master / music / sound effects), and (main menu only) wiping save data.
 ## Instanced by the main menu and by the in-level pause menu. Call open() to show it and
 ## listen for `closed` to know when to put the previous menu back.
 
@@ -15,6 +15,10 @@ var _wipe_token := 0
 @onready var _window_mode_option: OptionButton = $Center/Panel/Margin/Content/Options/WindowModeOption
 @onready var _volume_slider: HSlider = $Center/Panel/Margin/Content/Options/VolumeRow/VolumeSlider
 @onready var _volume_value: Label = $Center/Panel/Margin/Content/Options/VolumeRow/VolumeValue
+@onready var _music_slider: HSlider = $Center/Panel/Margin/Content/Options/MusicRow/MusicSlider
+@onready var _music_value: Label = $Center/Panel/Margin/Content/Options/MusicRow/MusicValue
+@onready var _sfx_slider: HSlider = $Center/Panel/Margin/Content/Options/SfxRow/SfxSlider
+@onready var _sfx_value: Label = $Center/Panel/Margin/Content/Options/SfxRow/SfxValue
 @onready var _wipe_button: Button = $Center/Panel/Margin/Content/WipeButton
 @onready var _back_button: Button = $Center/Panel/Margin/Content/BackButton
 
@@ -29,6 +33,10 @@ func _ready() -> void:
 	_window_mode_option.item_selected.connect(_on_window_mode_selected)
 	_volume_slider.value_changed.connect(_on_volume_changed)
 	_volume_slider.drag_ended.connect(_on_volume_drag_ended)
+	_music_slider.value_changed.connect(_on_music_volume_changed)
+	_music_slider.drag_ended.connect(_on_volume_drag_ended)
+	_sfx_slider.value_changed.connect(_on_sfx_volume_changed)
+	_sfx_slider.drag_ended.connect(_on_sfx_drag_ended)
 	_wipe_button.pressed.connect(_on_wipe_pressed)
 	_back_button.pressed.connect(close)
 	# Shown only when opened with open(); an instance placed in a scene starts hidden.
@@ -77,7 +85,9 @@ func _sync_from_settings() -> void:
 	_resolution_option.select(_settings.RESOLUTIONS.find(_settings.resolution))
 	_window_mode_option.select(_settings.window_mode)
 	_volume_slider.set_value_no_signal(roundf(_settings.volume * 100.0))
-	_update_volume_label()
+	_music_slider.set_value_no_signal(roundf(_settings.music_volume * 100.0))
+	_sfx_slider.set_value_no_signal(roundf(_settings.sfx_volume * 100.0))
+	_update_volume_labels()
 	_update_resolution_enabled()
 
 
@@ -86,8 +96,10 @@ func _update_resolution_enabled() -> void:
 	_resolution_option.disabled = _settings.window_mode == _settings.WindowModeSetting.FULLSCREEN
 
 
-func _update_volume_label() -> void:
+func _update_volume_labels() -> void:
 	_volume_value.text = "%d%%" % int(_volume_slider.value)
+	_music_value.text = "%d%%" % int(_music_slider.value)
+	_sfx_value.text = "%d%%" % int(_sfx_slider.value)
 
 
 func _on_resolution_selected(index: int) -> void:
@@ -101,11 +113,29 @@ func _on_window_mode_selected(index: int) -> void:
 
 func _on_volume_changed(value: float) -> void:
 	_settings.set_volume(value / 100.0, false)
-	_update_volume_label()
+	_update_volume_labels()
+
+
+func _on_music_volume_changed(value: float) -> void:
+	_settings.set_music_volume(value / 100.0, false)
+	_update_volume_labels()
+
+
+func _on_sfx_volume_changed(value: float) -> void:
+	_settings.set_sfx_volume(value / 100.0, false)
+	_update_volume_labels()
 
 
 func _on_volume_drag_ended(_changed: bool) -> void:
 	_settings.save_settings()
+
+
+## Saves, and plays a sound so you can hear the new sound-effect level.
+func _on_sfx_drag_ended(_changed: bool) -> void:
+	_settings.save_settings()
+	var audio: Node = get_node_or_null("/root/AudioManager")
+	if audio != null:
+		audio.call(&"play_sfx", &"ui_click")
 
 
 ## Two-step: the first press arms the button, a second press within a few seconds wipes.

@@ -33,12 +33,18 @@ var active := false:
 			return
 		active = value
 		_update_sprite()
+		# (not in the first moments of a level: a crate resting on the plate from the start would "press" it on frame one)
+		if Time.get_ticks_msec() - _ready_msec > SETTLE_MSEC:
+			Sfx.play(&"plate_down" if active else &"plate_up", global_position)
 		trigger_changed.emit(active)
 
 var _pressing := 0
+var _ready_msec := 0
+const SETTLE_MSEC := 300
 
 
 func _ready() -> void:
+	_ready_msec = Time.get_ticks_msec()
 	_update_sprite()
 	if Engine.is_editor_hint():
 		set_notify_transform(true)

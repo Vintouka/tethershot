@@ -53,7 +53,7 @@ script = ExtResource("1_6w4ab")
 
 [node name="CameraBounds" type="TileMapLayer" parent="." unique_id=1178630818 groups=["level_bounds"]]
 modulate = Color(1, 1, 1, 0.29803923)
-z_index = 5
+z_index = 20
 tile_set = SubResource("TileSet_p5284")
 script = ExtResource("2_maq6b")
 
