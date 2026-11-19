@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://b1ldh4ep2hha7" path="res://image_assets/textboxT.png" id="1_3ymh7"]
 [ext_resource type="Script" uid="uid://2gmuhk7xh7pb" path="res://ui/filled_frame_stylebox.gd" id="2_ena0y"]
+[ext_resource type="Texture2D" uid="uid://b7h7ylebtjws5" path="res://ui/slider_knob.svg" id="3_sojpq"]
 
 [sub_resource type="StyleBox" id="StyleBox_sojpq"]
 resource_local_to_scene = false
@@ -208,6 +209,9 @@ CompletedLevelButton/styles/focus = SubResource("completed_focus")
 CompletedLevelButton/styles/hover = SubResource("completed_hover")
 CompletedLevelButton/styles/normal = SubResource("completed_normal")
 CompletedLevelButton/styles/pressed = SubResource("completed_pressed")
+HSlider/icons/grabber = ExtResource("3_sojpq")
+HSlider/icons/grabber_disabled = ExtResource("3_sojpq")
+HSlider/icons/grabber_highlight = ExtResource("3_sojpq")
 HSlider/styles/grabber_area = SubResource("slider_fill")
 HSlider/styles/grabber_area_highlight = SubResource("slider_fill")
 HSlider/styles/slider = SubResource("slider_track")

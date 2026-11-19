@@ -96,6 +96,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _open() -> void:
 	_state = State.OPEN
 	_update_sprite()
+	Sfx.play(&"goal_enter", global_position)
 	for body in get_tree().get_nodes_in_group(&"player"):
 		if body.has_method(&"freeze_for_goal"):
 			body.freeze_for_goal()
@@ -138,6 +139,8 @@ func _refresh() -> void:
 		return
 	_state = new_state
 	_update_sprite()
+	if new_state == State.UNLOCKED:
+		Sfx.play(&"goal_unlock", global_position)
 	active_changed.emit(is_active())
 
 

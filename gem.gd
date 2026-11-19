@@ -136,6 +136,8 @@ func set_lit(value: bool) -> void:
 		return
 	_lit = value
 	set_process(true)
+	if _lit:
+		Sfx.play(&"gem_on", global_position)
 	lit_changed.emit(_lit)
 
 

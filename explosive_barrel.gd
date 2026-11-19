@@ -115,6 +115,7 @@ func explode() -> void:
 	_exploded = true
 
 	var center := _blast_center()
+	Sfx.play(&"barrel_explode", center)   # plays from the manager, so it isn't cut off when this barrel is freed below
 	var victim := _destroy_wood(center)
 	_cut_ropes(center)
 	_spawn_flash(center)

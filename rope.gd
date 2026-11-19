@@ -262,9 +262,19 @@ func snap(split_point = null) -> void:
 	_dead = true
 	_wake_rigid_ends()
 	if not Engine.is_editor_hint():
+		Sfx.play(&"rope_cut", _cut_sound_position(split_point))
 		_spawn_remnants(split_point)
 	snapped.emit()
 	queue_free()
+
+
+# Where the cut is heard from: the cut point if there is one, else where the rope is tied (the Rope node itself sits at the origin)
+func _cut_sound_position(split_point) -> Vector2:
+	if split_point is Vector2:
+		return split_point
+	if is_instance_valid(node_a):
+		return node_a.to_global(offset_a)
+	return Vector2.INF   # no position known: plays at full volume
 
 
 # Two cosmetic rope halves: each hangs from its end, the cut end drops, and they fade out

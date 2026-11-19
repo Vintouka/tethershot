@@ -116,6 +116,7 @@ func _apply(value: bool, initial: bool) -> void:
 	_set_collision.call_deferred(not _open)
 
 	if not initial:
+		Sfx.play(&"door_open" if _open else &"door_close", global_position)
 		state_changed.emit(_open)
 		if _open:
 			opened.emit()
