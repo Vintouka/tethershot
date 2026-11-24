@@ -1,5 +1,27 @@
-[gd_scene format=3 uid="uid://82rs35hvsb2h"]
+[gd_scene format=4 uid="uid://82rs35hvsb2h"]
 
-[ext_resource type="PackedScene" uid="uid://dr7wejpeqves4" path="res://levels/base_level.tscn" id="1_m0m81"]
+[ext_resource type="PackedScene" uid="uid://dr7wejpeqves4" path="res://levels/base_level.tscn" id="1_0mo6y"]
+[ext_resource type="PackedScene" path="res://objects/spike_strip.tscn" id="2_niyci"]
+[ext_resource type="Script" uid="uid://ci0t3rblbkmkn" path="res://attach.gd" id="3_f006g"]
+[ext_resource type="PackedScene" uid="uid://o27idb0yj8no" path="res://objects/stone_platform.tscn" id="4_3c2ka"]
 
-[node name="BaseLevel" unique_id=1459637001 instance=ExtResource("1_m0m81")]
+[node name="BaseLevel" unique_id=1459637001 instance=ExtResource("1_0mo6y")]
+
+[node name="Terrain" parent="." index="2" unique_id=1450777817]
+tile_map_data = PackedByteArray("AAAyAEgAAgAAAAEAAAAzAEgAAgAAAAEAAAA0AEgAAgAAAAEAAAA1AEgAAgAAAAEAAAA2AEgAAgAAAAEAAAA3AEgAAgAAAAEAAAA4AEgAAgAAAAEAAAA5AEgAAgAAAAEAAAA6AEgAAgAAAAEAAAA7AEgAAgAAAAEAAAA8AEgAAgAAAAEAAAA9AEcAAgAAAAEAAAA+AEcAAgAAAAEAAAA/AEcAAgAAAAEAAABAAEcAAgAAAAEAAABBAEcAAgAAAAEAAABCAEcAAgAAAAEAAABDAEcAAgAAAAEAAABEAEcAAgAAAAEAAABFAEcAAgAAAAEAAABGAEcAAgAAAAEAAABHAEcAAgAAAAEAAABIAEcAAgAAAAEAAABJAEcAAgAAAAEAAABKAEcAAgAAAAEAAABLAEcAAgAAAAEAAABMAEcAAgAAAAEAAABNAEcAAgAAAAEAAABOAEcAAgAAAAEAAABPAEcAAgAAAAEAAAD5/wAAAAACAAEAAAD6/wAAAAADAAEAAAD7/wAAAAAEAAEAAAD8/wAAAAAFAAEAAAD9/wAAAAACAAEAAAD+/wAAAAADAAEAAAD//wAAAAAEAAEAAAAAAAAAAAAFAAEAAAABAAAAAAACAAEAAAACAAAAAAADAAEAAAADAAAAAAAEAAEAAAAEAAAAAAAFAAEAAAAFAAAAAAACAAEAAAAGAAAAAAADAAEAAAAHAAAAAAAEAAEAAAAIAAAAAAAFAAEAAAAJAAAAAAACAAEAAAAKAAAAAAADAAEAAAA=")
+
+[node name="LevelGoal" parent="." index="4" unique_id=1156417250]
+position = Vector2(0, -64)
+
+[node name="SpikeStrip" parent="." index="7" unique_id=1170321080 instance=ExtResource("2_niyci")]
+position = Vector2(240, -240)
+length_tiles = 5
+
+[node name="Attach" type="Node2D" parent="SpikeStrip" index="0" unique_id=1823470419 node_paths=PackedStringArray("host")]
+script = ExtResource("3_f006g")
+host = NodePath("../../StonePlatform")
+metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
+
+[node name="StonePlatform" parent="." index="8" unique_id=1238144435 instance=ExtResource("4_3c2ka")]
+position = Vector2(240, -192)
+size_tiles = Vector2i(5, 2)

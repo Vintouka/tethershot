@@ -68,7 +68,8 @@ func _is_edited_scene_root() -> bool:
 
 
 func _presses(body: Node2D) -> bool:
-	return body is CharacterBody2D or body is RigidBody2D
+	# (a plate riding on a crate or platform isn't pressed by the thing carrying it)
+	return (body is CharacterBody2D or body is RigidBody2D) and not body.is_ancestor_of(self)
 
 
 func _on_body_entered(body: Node2D) -> void:

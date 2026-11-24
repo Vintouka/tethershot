@@ -112,7 +112,7 @@ func shoot() -> void:
 	arrow.gravity_scale = arrow_gravity_scale
 	arrow.stuck_lifetime = stuck_arrow_lifetime
 	get_tree().current_scene.add_child(arrow)
-	var dir := DIRECTION_VECTORS[direction]
+	var dir := DIRECTION_VECTORS[direction].rotated(global_rotation)   # (rotated: a shooter on a tipping platform turns with it)
 	# The arrow's origin is its tip: start it at the edge of the shooter's tile, flying outwards
 	arrow.launch(global_position + dir * grid_size * 0.5, dir * arrow_speed, self)
 
