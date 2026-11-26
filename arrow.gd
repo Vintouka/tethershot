@@ -15,6 +15,9 @@ signal stuck(arrow: Arrow, target: Object)
 var rope_anchor: Marker2D = null    # where ropes tie on: the middle of the arrow's shaft
 var velocity := Vector2.ZERO
 var shooter: CollisionObject2D = null  # the shooter is ignored, so it can't hit itself
+## Loudness of this arrow's sounds (shoot and hit) as a fraction of the normal arrow sounds (the player's arrows use 1.0).
+## It is applied on top of the sounds' own setting, so the SFX volume slider scales every arrow the same way.
+var shoot_volume := 1.0
 var _age := 0.0
 var _bounced_off: Array[RID] = []   # bodies this arrow already bounced off, so it can't hit them again
 var _cleared_shooter := false       # true once the whole arrow has been outside whoever shot it
@@ -45,7 +48,7 @@ func launch(from: Vector2, vel: Vector2, from_shooter: CollisionObject2D = null)
 	velocity = vel
 	shooter = from_shooter
 	rotation = velocity.angle()
-	Sfx.play(&"arrow_shoot", from)   # the one place every arrow is fired from: player and shooters alike
+	Sfx.play(&"arrow_shoot", from, linear_to_db(maxf(shoot_volume, 0.0001)))   # the one place every arrow is fired from: player and shooters alike
 
 
 func _physics_process(delta: float):
@@ -267,7 +270,7 @@ func _stick(result: Dictionary):
 	global_position = result.position + tip_direction * stick_depth
 	set_physics_process(false)
 	add_to_group(&"stuck_arrows")   # a flying arrow that hits one of these destroys both
-	Sfx.play(&"arrow_hit", global_position)
+	Sfx.play(&"arrow_hit", global_position, linear_to_db(maxf(shoot_volume, 0.0001)))   # same modifier as the shoot sound
 
 	if stick_to_target and target is Node2D:
 		reparent(target)   # keeps its world position
