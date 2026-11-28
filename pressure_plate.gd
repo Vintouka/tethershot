@@ -7,6 +7,10 @@ extends Area2D
 ##
 ## It is a trigger, like ArrowTarget and Lever: it has `trigger_changed(active)` and `active`, so it can go in
 ## LevelGoal.triggers (or any other mechanism that watches triggers).
+##
+## Bodies that have `presses_plates` switched off (PhysicsTileBody) are ignored. That also works for such a body that has
+## been welded onto another body by Attach: the welded hitbox lives in the host's body, so the plate looks at WHICH SHAPE
+## of the body is touching it, and ignores the shapes that belong to a non-pressing welded part.
 
 signal trigger_changed(active: bool)
 
@@ -38,7 +42,8 @@ var active := false:
 			Sfx.play(&"plate_down" if active else &"plate_up", global_position)
 		trigger_changed.emit(active)
 
-var _pressing := 0
+# Every (body, shape index) pair that is touching the plate AND counts as pressing it
+var _pressing_shapes: Dictionary = {}
 var _ready_msec := 0
 const SETTLE_MSEC := 300
 
@@ -49,8 +54,8 @@ func _ready() -> void:
 	if Engine.is_editor_hint():
 		set_notify_transform(true)
 		return
-	body_entered.connect(_on_body_entered)
-	body_exited.connect(_on_body_exited)
+	body_shape_entered.connect(_on_body_shape_entered)
+	body_shape_exited.connect(_on_body_shape_exited)
 
 
 func _notification(what: int) -> void:
@@ -67,21 +72,38 @@ func _is_edited_scene_root() -> bool:
 	return is_inside_tree() and get_tree().edited_scene_root == self
 
 
-func _presses(body: Node2D) -> bool:
+# Whether the shape `shape_index` of `body` presses the plate
+func _shape_presses(body: Node2D, shape_index: int) -> bool:
 	# (a plate riding on a crate or platform isn't pressed by the thing carrying it)
-	return (body is CharacterBody2D or body is RigidBody2D) and not body.is_ancestor_of(self)
+	if not (body is CharacterBody2D or body is RigidBody2D) or body.is_ancestor_of(self):
+		return false
+	# A body that doesn't press plates at all
+	if body.get(&"presses_plates") == false:
+		return false
+	# A body with other bodies welded onto it (see Attach.weld): the touching shape may belong to one that doesn't press
+	var parts: Array = body.get_meta(&"welded_parts", [])
+	if parts.is_empty():
+		return true
+	var shape_node: Object = null
+	var obj: CollisionObject2D = body as CollisionObject2D
+	if obj != null:
+		shape_node = obj.shape_owner_get_owner(obj.shape_find_owner(shape_index))
+	for part in parts:
+		if shape_node != null and is_instance_valid(part.body) and part.shapes.has(shape_node) and part.body.get(&"presses_plates") == false:
+			return false
+	return true
 
 
-func _on_body_entered(body: Node2D) -> void:
-	if _presses(body):
-		_pressing += 1
-		active = _pressing > 0
+func _on_body_shape_entered(body_rid: RID, body: Node2D, body_shape_index: int, _local_shape_index: int) -> void:
+	if _shape_presses(body, body_shape_index):
+		_pressing_shapes[[body_rid, body_shape_index]] = true
+		active = not _pressing_shapes.is_empty()
 
 
-func _on_body_exited(body: Node2D) -> void:
-	if _presses(body):
-		_pressing = maxi(_pressing - 1, 0)
-		active = _pressing > 0
+# (decided on entry, so a body that has been freed since, or whose shapes have changed, still lets go correctly)
+func _on_body_shape_exited(body_rid: RID, _body: Node2D, body_shape_index: int, _local_shape_index: int) -> void:
+	if _pressing_shapes.erase([body_rid, body_shape_index]):
+		active = not _pressing_shapes.is_empty()
 
 
 # Shows the up or down art, scaled to the plate's width and moved down so it sits on the floor

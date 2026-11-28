@@ -1,11 +1,13 @@
 extends Camera2D
 
 # --- Horizontal lead ---
-@export var look_ahead := 60.0          # how far ahead (pixels) the camera leads
-@export var ease_speed := 4.0           # how fast the lead eases in while moving
-@export var min_speed := 10.0           # below this speed you count as "standing still"
-@export var return_speed := 1.2         # how fast it re-centers when you stop (lower = slower)
-@export var return_delay := 0.25        # seconds standing still before it starts re-centering
+# The lead scales with horizontal speed: near-zero below min_speed (a gentle rope sway barely
+# moves the camera), ramping up smoothly, and reaching the full look_ahead at full_speed.
+@export var look_ahead := 60.0          # most the camera leads (pixels), reached at full_speed
+@export var min_speed := 40.0           # below this speed there is no lead at all (dead zone)
+@export var full_speed := 300.0         # at this speed (normal run speed) the lead is the full look_ahead
+@export var ease_speed := 4.0           # how fast the lead grows when it needs to increase
+@export var return_speed := 1.5         # how fast the lead shrinks / re-centers (lower = slower)
 
 # --- Vertical easing ---
 @export var vertical_speed := 4.0       # how fast the camera catches up vertically
@@ -14,7 +16,6 @@ extends Camera2D
 var _bounds := Rect2()
 var _has_bounds := false
 var _lead_x := 0.0                      # the eased horizontal lead
-var _still_time := 0.0
 var _cam_y := 0.0                       # the eased world-space camera height
 var _y_ready := false
 
@@ -77,22 +78,20 @@ func _physics_process(delta):
 
 	var anchor := global_position
 
-	# --- Horizontal lead ---
-	var moving := absf(body.velocity.x) > min_speed
-	var lead_target := 0.0
-	var speed := ease_speed
-
-	if moving:
-		_still_time = 0.0
-		lead_target = signf(body.velocity.x) * look_ahead
-	else:
-		_still_time += delta
-		speed = return_speed
-		if _still_time < return_delay:
-			lead_target = signf(_lead_x) * look_ahead   # hold the current lead briefly
+	# --- Horizontal lead, scaled by speed ---
+	# 0 below min_speed, 1 at full_speed, with a smooth S-curve in between so small speeds
+	# (like a slow rope swing) give almost no lead.
+	var vx := body.velocity.x
+	var t := clampf((absf(vx) - min_speed) / maxf(full_speed - min_speed, 0.001), 0.0, 1.0)
+	var lead_target := signf(vx) * look_ahead * smoothstep(0.0, 1.0, t)
 
 	# Ease toward the lead the camera can actually reach near an edge
 	var goal_x := _clamp_center(anchor + Vector2(lead_target, 0.0)).x - anchor.x
+
+	# Grow the lead at ease_speed; shrink or reverse it at the slower return_speed, so a quick
+	# direction flip (a swing turning around) never whips the camera across.
+	var growing := absf(goal_x) > absf(_lead_x) and signf(goal_x) == signf(_lead_x)
+	var speed := ease_speed if (growing or is_zero_approx(_lead_x)) else return_speed
 	_lead_x = lerpf(_lead_x, goal_x, 1.0 - exp(-speed * delta))
 
 	# --- Vertical easing ---

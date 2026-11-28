@@ -13,14 +13,14 @@
 [ext_resource type="PackedScene" uid="uid://xsdjx7dau1v1" path="res://objects/pressure_plate.tscn" id="11_tir3y"]
 [ext_resource type="PackedScene" uid="uid://jnov3rlo5smm" path="res://objects/pushable_block.tscn" id="12_tir3y"]
 
-[sub_resource type="Curve2D" id="Curve2D_7nmir"]
+[sub_resource type="Curve2D" id="Curve2D_tir3y"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -96)
 }
 point_count = 2
 
-[sub_resource type="Curve2D" id="Curve2D_tir3y"]
+[sub_resource type="Curve2D" id="Curve2D_7nmir"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 216, 237, 0, 0, 0, 0, 0, 238)
@@ -129,73 +129,72 @@ position = Vector2(1968, -224)
 
 [node name="Track" parent="." index="22" unique_id=1216431895 node_paths=PackedStringArray("platforms", "triggers") instance=ExtResource("10_ck2xc")]
 position = Vector2(1952, 13)
-curve = SubResource("Curve2D_7nmir")
-platforms = [NodePath("../WoodPlatform3")]
+curve = SubResource("Curve2D_tir3y")
+platforms = [NodePath("WoodPlatform3")]
 mode = 1
 speed = 360.0
-triggers = [NodePath("../WoodPlatform3/PressurePlate"), NodePath("../PressurePlate")]
+triggers = [NodePath("WoodPlatform3/PressurePlate"), NodePath("../PressurePlate")]
 
-[node name="WoodPlatform3" parent="." index="23" unique_id=1215160293 instance=ExtResource("2_kxsx4")]
-position = Vector2(1952, 13)
+[node name="WoodPlatform3" parent="Track" index="0" unique_id=1215160293 instance=ExtResource("2_kxsx4")]
 snap_to_grid = false
 
-[node name="PressurePlate" parent="WoodPlatform3" index="1" unique_id=571594596 instance=ExtResource("11_tir3y")]
+[node name="PressurePlate" parent="Track/WoodPlatform3" index="1" unique_id=571594596 instance=ExtResource("11_tir3y")]
 position = Vector2(0, -32)
 snap_to_grid = false
 
-[node name="Attach" type="Node2D" parent="WoodPlatform3/PressurePlate" index="2" unique_id=1830120864 node_paths=PackedStringArray("host")]
+[node name="Attach" type="Node2D" parent="Track/WoodPlatform3/PressurePlate" index="2" unique_id=1830120864 node_paths=PackedStringArray("host")]
 script = ExtResource("4_v8g0a")
 host = NodePath("../..")
 metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 
-[node name="Gem6" parent="WoodPlatform3" index="2" unique_id=257890322 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
+[node name="Gem6" parent="Track/WoodPlatform3" index="2" unique_id=257890322 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
 gem_color = 5
 triggers = [NodePath("../PressurePlate")]
 snap_to_grid = false
 
-[node name="PressurePlate" parent="." index="24" unique_id=1534931934 instance=ExtResource("11_tir3y")]
+[node name="PressurePlate" parent="." index="23" unique_id=1534931934 instance=ExtResource("11_tir3y")]
 position = Vector2(1408, 48)
 
-[node name="Gem3" parent="." index="25" unique_id=261109761 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
+[node name="Gem3" parent="." index="24" unique_id=261109761 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
 position = Vector2(1392, 80)
 shape = 2
 gem_color = 3
 triggers = [NodePath("../PressurePlate")]
 
-[node name="Gem7" parent="." index="26" unique_id=1532538032 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
+[node name="Gem7" parent="." index="25" unique_id=1532538032 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
 position = Vector2(2160, -432)
 shape = 2
 gem_color = 3
 triggers = [NodePath("../PressurePlate")]
 
-[node name="Gem6" parent="." index="27" unique_id=1741610331 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
+[node name="Gem6" parent="." index="26" unique_id=1741610331 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
 position = Vector2(1488, -400)
 shape = 2
 gem_color = 3
 triggers = [NodePath("../PressurePlate")]
 
-[node name="Gem5" parent="." index="28" unique_id=357896796 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
+[node name="Gem5" parent="." index="27" unique_id=357896796 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
 position = Vector2(1968, -112)
 gem_color = 5
-triggers = [NodePath("../WoodPlatform3/PressurePlate")]
+triggers = [NodePath("../Track/WoodPlatform3/PressurePlate")]
 
-[node name="Gem4" parent="." index="29" unique_id=551651492 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
+[node name="Gem4" parent="." index="28" unique_id=551651492 node_paths=PackedStringArray("triggers") instance=ExtResource("9_w8rhc")]
 position = Vector2(1936, -112)
 shape = 2
 gem_color = 3
 triggers = [NodePath("../PressurePlate")]
 
-[node name="PushableBlock" parent="." index="30" unique_id=220761023 instance=ExtResource("12_tir3y")]
+[node name="PushableBlock" parent="." index="29" unique_id=220761023 instance=ExtResource("12_tir3y")]
 position = Vector2(1696, 32)
 substance = 1
 
-[node name="Track2" parent="." index="31" unique_id=152635298 node_paths=PackedStringArray("platforms", "triggers") instance=ExtResource("10_ck2xc")]
+[node name="Track2" parent="." index="30" unique_id=152635298 node_paths=PackedStringArray("platforms", "triggers") instance=ExtResource("10_ck2xc")]
 position = Vector2(1379, -660)
-curve = SubResource("Curve2D_tir3y")
+curve = SubResource("Curve2D_7nmir")
 platforms = [NodePath("../PushableBlock2")]
 mode = 1
 triggers = [NodePath("../PressurePlate")]
 
-[node name="PushableBlock2" parent="." index="32" unique_id=353923984 instance=ExtResource("12_tir3y")]
+[node name="PushableBlock2" parent="." index="31" unique_id=353923984 instance=ExtResource("12_tir3y")]
 position = Vector2(1595, -423)
 snap_to_grid = false
