@@ -145,9 +145,14 @@ func toggle() -> void:
 # Arrow.gd calls this on whatever it hits. The lever goes the way the arrow was travelling.
 func hit_by_projectile(projectile) -> void:
 	var arrow_velocity = projectile.get(&"velocity")
-	if not (arrow_velocity is Vector2) or absf(arrow_velocity.x) < MIN_PUSH_SPEED:
+	if not (arrow_velocity is Vector2):
 		return
-	set_side(LeverSide.RIGHT if arrow_velocity.x > 0.0 else LeverSide.LEFT)
+	# LEFT/RIGHT are in the lever's own space, so a rotated/flipped lever (e.g. upside-down) has them swapped
+	# in world space. Convert the arrow's world velocity into local space before picking a side.
+	var local_velocity: Vector2 = global_transform.basis_xform_inv(arrow_velocity)
+	if absf(local_velocity.x) < MIN_PUSH_SPEED:
+		return
+	set_side(LeverSide.RIGHT if local_velocity.x > 0.0 else LeverSide.LEFT)
 
 
 # Arrow.gd asks for this instead of sticking, if the thing it hit has it: the velocity the arrow bounces off with.

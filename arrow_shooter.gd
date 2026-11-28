@@ -47,6 +47,9 @@ const DIRECTION_CELLS: Array[Vector2i] = [Vector2i(1, 0), Vector2i(2, 1), Vector
 @export_range(0.0, 3.0, 0.05) var arrow_gravity_scale := 1.5
 ## Seconds a stuck arrow stays in the wall before it disappears. 0 = forever.
 @export_range(0.0, 600.0, 1.0, "or_greater", "suffix:s") var stuck_arrow_lifetime := 0.0
+## How loud this shooter's arrows are compared to the player's (0.25 = quarter as loud). Applies to both the shoot sound
+## and the hit sound when the arrow sticks. The SFX volume setting scales both the same way.
+@export_range(0.0, 1.0, 0.05) var shoot_volume := 0.35
 
 @export_group("Triggers")
 ## Shooting from the start (active triggers turn it off) or silent from the start (active triggers turn it on).
@@ -111,8 +114,9 @@ func shoot() -> void:
 		return
 	arrow.gravity_scale = arrow_gravity_scale
 	arrow.stuck_lifetime = stuck_arrow_lifetime
+	arrow.shoot_volume = shoot_volume   # (before launch(), which plays the sound)
 	get_tree().current_scene.add_child(arrow)
-	var dir := DIRECTION_VECTORS[direction]
+	var dir := DIRECTION_VECTORS[direction].rotated(global_rotation)   # (rotated: a shooter on a tipping platform turns with it)
 	# The arrow's origin is its tip: start it at the edge of the shooter's tile, flying outwards
 	arrow.launch(global_position + dir * grid_size * 0.5, dir * arrow_speed, self)
 

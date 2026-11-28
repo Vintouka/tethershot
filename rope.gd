@@ -129,6 +129,28 @@ var _sim_length := 0.0
 var _exclude: Array[RID] = []
 
 
+# How far a Track has carried `n` (or the thing `n` is part of) since it last jumped from one end of a teleport loop to the
+# other. A rope adds this to the position of anything it is tied to, so a rope tied to a platform on a teleport loop does
+# not follow the jump but carries on in the direction the platform was moving, as if the platform had gone on forever.
+# Looks at `n` and every node above it, because the rope may be tied to something the platform carries (a stuck arrow, a
+# Marker2D, an attached object). `previous` gives the value one physics step ago, which is what goes with a body's
+# transform as the physics engine reports it (see _body_xform).
+static func ghost_of(n: Node, previous := false) -> Vector2:
+	var holder := ghost_holder(n)
+	if holder == null:
+		return Vector2.ZERO
+	return holder.get_meta(&"track_ghost_prev" if previous else &"track_ghost")
+
+
+# The node (`n` or the closest one above it) that a Track has put a ghost offset on, or null.
+static func ghost_holder(n: Node) -> Node:
+	while n != null:
+		if n.has_meta(&"track_ghost"):
+			return n
+		n = n.get_parent()
+	return null
+
+
 # Creates a rope from code (used by rope arrows). Call from anywhere in the scene.
 static func create(a: Node2D, b: Node2D, slack := 0.0, parent: Node = null) -> Rope:
 	var rope := Rope.new()
@@ -193,8 +215,12 @@ func get_length() -> float:
 # stops holding a body: a body held still by a rope goes to sleep, and a sleeping body stays exactly where it is.
 func _wake_rigid_ends() -> void:
 	for e in [_end_a, _end_b]:
+		# (is_instance_valid BEFORE the cast: casting an already-freed body, e.g. a platform an explosion just
+		# destroyed, is a script error that halts the game)
+		if not is_instance_valid(e.body):
+			continue
 		var rb := e.body as RigidBody2D
-		if rb != null and is_instance_valid(rb) and not rb.freeze:
+		if rb != null and not rb.freeze:
 			rb.sleeping = false
 
 
@@ -209,8 +235,12 @@ func _exit_tree() -> void:
 func _release_rigid_ends() -> void:
 	var tree := get_tree()
 	for e in [_end_a, _end_b]:
+		# (is_instance_valid BEFORE the cast: this runs from _exit_tree, and the body may already be freed, e.g. a
+		# platform destroyed by an explosion. Casting a freed object is a script error that halts the game.)
+		if not is_instance_valid(e.body):
+			continue
 		var rb := e.body as RigidBody2D
-		if rb == null or not is_instance_valid(rb) or not rb.has_meta(&"_rope_restore_sleep"):
+		if rb == null or not rb.has_meta(&"_rope_restore_sleep"):
 			continue
 		var held_elsewhere := false
 		if tree != null:
@@ -323,11 +353,11 @@ func _spawn_remnants(split_point) -> void:
 		half_b.append(pts[i])
 	half_b.append(split)
 
-	_add_remnant(host, half_a, node_a if is_instance_valid(node_a) else null, offset_a)
-	_add_remnant(host, half_b, node_b if is_instance_valid(node_b) else null, offset_b)
+	_add_remnant(host, half_a, node_a if is_instance_valid(node_a) else null, offset_a, _end_a)
+	_add_remnant(host, half_b, node_b if is_instance_valid(node_b) else null, offset_b, _end_b)
 
 
-func _add_remnant(host: Node, poly: PackedVector2Array, follow: Node2D, follow_offset: Vector2) -> void:
+func _add_remnant(host: Node, poly: PackedVector2Array, follow: Node2D, follow_offset: Vector2, end: End) -> void:
 	var count := maxi(2, roundi(_path_length(poly) / maxf(piece_length, 1.0)) + 1)
 	var r := RopeRemnant.new()
 	r.pos = _resample(poly, count)
@@ -335,6 +365,7 @@ func _add_remnant(host: Node, poly: PackedVector2Array, follow: Node2D, follow_o
 	r.rest = _path_length(r.pos) / float(count - 1)
 	r.follow = follow if is_instance_valid(follow) else null
 	r.follow_offset = follow_offset
+	r.ghost_base = end._ghost_base if end._ghost_holder != null else Rope.ghost_of(follow)
 	r.line_color = color
 	r.line_width = width
 	r.fade_time = remnant_fade_time
@@ -501,7 +532,9 @@ func _update_wraps(add_budget: int) -> void:
 				# Use the body's transform as the physics engine has it (a kinematic body that
 				# something moves by code only gets its collision shape moved during the physics
 				# step, so it trails its node by a frame). Rays are tested against that shape.
-				_piv_pos[j] = _body_xform(holder) * _piv_local[j]
+				# (+ the holder's ghost as of that same step, so a corner on a platform that jumped round a teleport loop
+				# carries on with the rope instead of jumping with the platform)
+				_piv_pos[j] = _body_xform(holder) * _piv_local[j] + Rope.ghost_of(holder, true)
 		j -= 1
 
 	# 1) Unwrap: a corner is dropped once the rope can run straight past it again
@@ -547,7 +580,7 @@ func _update_wraps(add_budget: int) -> void:
 
 func _add_pivot(at_front: bool, world: Vector2, bend: float, holder: Node2D) -> void:
 	var id := holder.get_instance_id() if holder != null else 0
-	var local: Vector2 = _body_xform(holder).affine_inverse() * world if holder != null else world
+	var local: Vector2 = _body_xform(holder).affine_inverse() * (world - Rope.ghost_of(holder, true)) if holder != null else world
 	if at_front:
 		_piv_pos.insert(0, world)
 		_piv_sign.insert(0, bend)
@@ -1220,6 +1253,19 @@ class End:
 	var point := Vector2.ZERO   # world position of the attach point
 	var moving := false         # true if this end is FIXED but currently moving (a platform)
 	var _has_prev := false
+	var _ghost_holder: Node = null          # the thing (a platform on a teleport loop) whose ghost offset applies to this end
+	var _ghost_base := Vector2.ZERO         # that ghost offset when this end first attached to it
+
+	# How far the thing this end is tied to has been carried round a teleport loop SINCE this end attached to it.
+	# (An arrow shot into a platform that has already looped many times starts with no offset: it is where it landed.)
+	func ghost() -> Vector2:
+		var holder := Rope.ghost_holder(node)
+		if holder != _ghost_holder:
+			_ghost_holder = holder
+			_ghost_base = holder.get_meta(&"track_ghost") if holder != null else Vector2.ZERO
+		if holder == null:
+			return Vector2.ZERO
+		return (holder.get_meta(&"track_ghost") as Vector2) - _ghost_base
 
 	# Returns false if the node is missing or has been freed
 	func setup(n: Node2D, off: Vector2) -> bool:
@@ -1257,7 +1303,7 @@ class End:
 			var m = body.get("rope_mass")
 			inv_mass = 1.0 / maxf(float(m) if m != null else 1.0, 0.001)
 
-		var new_point := node.to_global(offset)
+		var new_point := node.to_global(offset) + ghost()   # (+ the ghost: a platform that teleported along its track does not drag the rope with it)
 		moving = kind == FIXED and _has_prev and new_point.distance_to(point) > 0.01
 		_has_prev = true
 		point = new_point
@@ -1327,7 +1373,7 @@ class End:
 			if hit:
 				# Slide along the surface instead of stopping dead
 				cb.move_and_collide(hit.get_remainder().slide(hit.get_normal()))
-			point = node.to_global(offset)
+			point = node.to_global(offset) + ghost()
 
 
 # ---------------------------------------------------------------------------
@@ -1340,6 +1386,7 @@ class RopeRemnant extends Node2D:
 	var rest := 10.0                    # rest length of each link
 	var follow: Node2D = null           # what the connected end hangs from (null = fixed in place)
 	var follow_offset := Vector2.ZERO
+	var ghost_base := Vector2.ZERO      # the follow target's ghost offset (see Rope.ghost_of) when the rope was tied to it
 	var line_color := Color.WHITE
 	var line_width := 3.0
 	var fade_time := 1.0
@@ -1366,7 +1413,7 @@ class RopeRemnant extends Node2D:
 
 		# The connected end stays attached to whatever it was tied to
 		if is_instance_valid(follow) and follow.is_inside_tree():
-			pos[0] = follow.to_global(follow_offset)
+			pos[0] = follow.to_global(follow_offset) + Rope.ghost_of(follow) - ghost_base
 			prev[0] = pos[0]
 		var pin := pos[0]
 
