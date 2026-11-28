@@ -8,6 +8,9 @@ const SPEED = 300.0
 const JUMP_VELOCITY = -500.0
 const DROP_PROBE_DISTANCE := 4.0    # how far below the feet to look for a one-way platform (px)
 const DROP_CLEAR_MARGIN := 6.0      # collision comes back once the player is this far clear of the platform (px)
+const SQUEEZE_MARGIN := 0.25        # a loose object this close to the player on one side, with a wall this close on the other, is a squeeze (px)
+const SQUEEZE_CLEARANCE := 0.3      # extra room (px) a squeezing object is shoved back beyond touching the player
+const SQUEEZE_MAX_SHOVE := 2.0      # the most (px) a squeezing object is moved in one physics step
 
 @export var aim_dash := 6.0         # dash length in pixels
 @export var aim_gap := 6.0          # gap length in pixels
@@ -129,6 +132,7 @@ func _physics_process(delta):
 
 	_release_ride_exceptions()   # collide with the platform we stood on normally while we move (see below)
 	_update_drop_through()
+	_relieve_squeeze()
 
 	if not is_on_floor():
 		velocity.y += gravity * delta
@@ -163,6 +167,76 @@ func _physics_process(delta):
 func _process(delta: float) -> void:
 	_update_arms(delta)
 	_update_interact_prompt()
+
+
+# --- Being squeezed between a pushable object and a wall --------------------------
+
+# Pull a loose block (wood especially) up against yourself with a rope, walk back into a wall, and the block ends
+# up touching you with you touching the wall. The physics solver lets the block sink a hair into the player, so the
+# gap left is a fraction of a pixel narrower than the player. move_and_slide() then finds itself overlapping BOTH
+# surfaces, every slide is blocked straight away (zero travel), so the player never reaches the floor again:
+# it stays in the falling state (gravity just keeps building), can't walk, can't jump, and so can't push the
+# block either. A kinematic body can't win that, so the loose object gives way: it is shoved back just far
+# enough to leave the player room, before the player moves.
+func _relieve_squeeze() -> void:
+	var loose: RigidBody2D = null
+	var loose_side := 0.0                 # which side of us it is on: -1 left, 1 right
+	var loose_depth := 0.0
+	var solid_depth := {-1.0: -1.0, 1.0: -1.0}   # per side: how far the deepest other thing there overlaps us (-1 = nothing)
+
+	for hit in _side_contacts():
+		var depth: float = hit.depth
+		if hit.body is RigidBody2D and not (hit.body as RigidBody2D).freeze and hit.body.has_method(&"push"):
+			loose = hit.body
+			loose_side = hit.side
+			loose_depth = depth
+		else:
+			solid_depth[hit.side] = maxf(solid_depth[hit.side], depth)
+
+	# A squeeze needs something solid on the OTHER side of us from the loose object
+	if loose == null or solid_depth[-loose_side] < 0.0:
+		return
+
+	# Shove the loose object away from the player, far enough that it clears the player AND the player,
+	# once it stops being held, can back out of the wall it was pressed into.
+	var shove: float = loose_depth + float(solid_depth[-loose_side]) + SQUEEZE_CLEARANCE
+	loose.global_position.x += loose_side * clampf(shove, SQUEEZE_CLEARANCE, SQUEEZE_MAX_SHOVE)
+	if loose.linear_velocity.x * loose_side < 0.0:
+		loose.linear_velocity.x = 0.0   # (still heading into the player)
+	loose.sleeping = false
+
+
+# Everything pressing on the player sideways (touching, or already overlapping it): an array of
+# {body, side (-1 = on our left, 1 = on our right), depth (px of overlap)}.
+# A test motion only reports the deepest overlap, so each thing found is excluded and the test repeated: a wall
+# we are pressed 1 px into would otherwise hide the block that is pressing us into it. The overlap itself does not
+# depend on which way the test motion points, so each side's test is only needed for things that are merely
+# within SQUEEZE_MARGIN, not yet overlapping.
+func _side_contacts() -> Array[Dictionary]:
+	var contacts: Array[Dictionary] = []
+	var exclude: Array[RID] = []
+	for dir in [-1.0, 1.0]:
+		for i in 6:
+			var params := PhysicsTestMotionParameters2D.new()
+			params.from = global_transform
+			params.motion = Vector2(dir * SQUEEZE_MARGIN, 0.0)
+			params.margin = 0.0
+			params.recovery_as_collision = true
+			params.exclude_bodies = exclude
+			var result := PhysicsTestMotionResult2D.new()
+			if not PhysicsServer2D.body_test_motion(get_rid(), params, result):
+				break
+			exclude.append(result.get_collider_rid())
+			var normal_x := result.get_collision_normal().x
+			if absf(normal_x) < 0.7:
+				continue   # the floor, a ceiling or a slope: not a sideways squeeze
+			contacts.append({
+				"body": result.get_collider(),
+				"side": -signf(normal_x),   # the normal points from that thing toward us
+				"depth": maxf(result.get_collision_depth(), 0.0),
+			})
+		exclude.clear()   # (a thing found for one direction can show up again for the other: that is fine)
+	return contacts
 
 
 # --- Riding physics platforms ---------------------------------------------------
@@ -443,6 +517,10 @@ func _update_aim_line():
 func _should_pass_through(result: Dictionary) -> bool:
 	var target = _resolve_collider(result.collider)
 
+	# Tiles flagged "arrows_pass_through" never stop an arrow, from any direction (same rule as Arrow.gd)
+	if _is_arrow_pass_through_tile(target, result.position, result.normal):
+		return true
+
 	# Standard tiles/shapes always block the arrow
 	if not _is_one_way_hit(target, result.position, result.normal, result.shape):
 		return false
@@ -452,6 +530,17 @@ func _should_pass_through(result: Dictionary) -> bool:
 
 	# Pass through ONLY if hitting the underside/back side (normal points away from platform top)
 	return result.normal.dot(platform_up) <= 0.1
+
+
+# True if the tile hit at `position` has the "arrows_pass_through" custom data set (e.g. the stone one-way platforms)
+func _is_arrow_pass_through_tile(target, position: Vector2, normal: Vector2) -> bool:
+	if not (target is TileMapLayer) or target.tile_set == null:
+		return false
+	if not target.tile_set.has_custom_data_layer_by_name(&"arrows_pass_through"):
+		return false
+	var map_pos: Vector2i = target.local_to_map(target.to_local(position - normal * 0.1))
+	var tile_data: TileData = target.get_cell_tile_data(map_pos)
+	return tile_data != null and tile_data.get_custom_data(&"arrows_pass_through")
 
 
 # Resolve internal body children back to parent TileMap or TileMapLayer if needed

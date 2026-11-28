@@ -111,6 +111,26 @@ func _apply_physics() -> void:
 	physics_material_override = phys
 
 
+# Arrow.gd calls this on whatever it sticks into. Normally nothing happens, but if other physics objects have been
+# welded onto this one (see Attach.weld), their hitboxes are part of this body, so the hit is passed on to whichever
+# welded object the arrow's tip is actually inside (e.g. an explosive barrel bolted to a platform).
+func hit_by_projectile(arrow) -> void:
+	var parts: Array = get_meta(&"welded_parts", [])
+	if parts.is_empty() or not is_inside_tree():
+		return
+	var query := PhysicsPointQueryParameters2D.new()
+	query.position = arrow.global_position
+	query.collision_mask = collision_layer
+	for hit in get_world_2d().direct_space_state.intersect_point(query, 16):
+		if hit.collider != self:
+			continue
+		var shape_node := shape_owner_get_owner(shape_find_owner(hit.shape))
+		for part in parts:
+			if is_instance_valid(part.body) and part.shapes.has(shape_node) and part.body.has_method(&"hit_by_projectile"):
+				part.body.hit_by_projectile(arrow)
+				return
+
+
 # The player calls this every physics frame while it is walking into the object. `direction` is the way it walks (-1 / +1).
 # The object accelerates to its push speed, never faster, and is never slowed down by the push.
 func push(direction: float, delta: float) -> void:

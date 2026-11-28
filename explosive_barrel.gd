@@ -51,8 +51,13 @@ const INSET_RIGHT := 1.0 / 4.0
 # Impacts are ignored for this long after the level starts, so objects that settle into place don't set it off
 const ARM_DELAY_MSEC := 300
 
+# A welded barrel compares its speed with the last this-many physics steps (see _physics_process)
+const IMPACT_WINDOW := 3
+
 var _exploded := false
 var _armed_at_msec := 0
+var _welded_host: RigidBody2D = null          # the body this barrel is welded onto, once Attach has done it
+var _velocity_history: Array[PackedVector2Array] = []   # that body's recent point velocities (see _host_point_velocities)
 
 
 func _ready() -> void:
@@ -107,6 +112,61 @@ func _integrate_forces(state: PhysicsDirectBodyState2D) -> void:
 		total += state.get_contact_impulse(i).length()
 	if total >= impact_threshold:
 		explode.call_deferred()   # (not now: this runs inside the physics step, where the world can't be queried)
+
+
+# A barrel welded onto a platform (see Attach) is frozen with no collision of its own, so _integrate_forces above never
+# sees anything. The hits happen to the host body that carries its hitbox instead, so the impact is measured there.
+#
+# It is NOT just the host's linear speed change: the barrel is the lower half of the assembly, so when it hits something
+# first, much of the impulse goes into spinning the whole thing and the centre of mass barely slows down (that is how a
+# hard hit on the barrel used to go unnoticed while the same hit on the platform set it off). So the speed change is
+# measured at three points that move differently when the assembly spins: the body's centre of mass, its origin, and the
+# barrel's own hitbox. The biggest change counts, times the barrel's mass: the same "mass x speed change" the free
+# barrel uses, so `impact_threshold` means the same thing in both cases.
+#
+# It is compared against the last few physics steps rather than just the previous one, because a hit that the solver
+# spreads over two or three steps would otherwise never look hard enough in any single one.
+func _physics_process(_delta: float) -> void:
+	if _exploded or Engine.is_editor_hint() or impact_threshold <= 0.0 or not freeze:
+		_welded_host = null
+		return
+	var host := get_parent() as RigidBody2D
+	if host == null:
+		_welded_host = null
+		return
+	if host != _welded_host:
+		# First frame with this host: start listening to its contacts
+		_welded_host = host
+		host.contact_monitor = true
+		host.max_contacts_reported = maxi(host.max_contacts_reported, 8)
+		_velocity_history.clear()
+	var now := _host_point_velocities(host)
+	var impact := 0.0
+	for old: PackedVector2Array in _velocity_history:
+		for i in now.size():
+			impact = maxf(impact, (now[i] - old[i]).length())
+	_velocity_history.append(now)
+	if _velocity_history.size() > IMPACT_WINDOW:
+		_velocity_history.pop_front()
+	if Time.get_ticks_msec() < _armed_at_msec:
+		return
+	if host.get_colliding_bodies().is_empty():
+		return   # speed changes in mid-air (gravity, rope tension) are not impacts
+	if impact * mass >= impact_threshold:
+		explode.call_deferred()
+
+
+# Velocity of the host's centre of mass, of its origin, and of the barrel's hitbox (these differ when it spins)
+func _host_point_velocities(host: RigidBody2D) -> PackedVector2Array:
+	var out := PackedVector2Array([host.linear_velocity])
+	var state := PhysicsServer2D.body_get_direct_state(host.get_rid())
+	for point in [host.global_position, _blast_center()]:
+		var rel: Vector2 = point - host.global_position
+		if state != null:
+			out.append(state.get_velocity_at_local_position(rel))
+		else:
+			out.append(host.linear_velocity + host.angular_velocity * Vector2(-rel.y, rel.x))
+	return out
 
 
 func explode() -> void:
@@ -216,12 +276,18 @@ static func _closest_point_within(points: PackedVector2Array, center: Vector2, r
 
 # The barrel is about to be freed, so the flash is put in the level next to it
 func _spawn_flash(center: Vector2) -> void:
-	var host := get_parent()
+	# A barrel welded onto a platform (see Attach) rides as a child of it, and the blast usually destroys that platform
+	# (taking its children along). So the flash goes under the first ancestor that is not a physics body, and is
+	# top_level so that body's movement/rotation doesn't affect where it is drawn.
+	var host: Node = get_parent()
+	while host is PhysicsBody2D and host.get_parent() != null:
+		host = host.get_parent()
 	if host == null:
 		return
 	var flash := BlastFlash.new()
 	flash.radius = blast_radius
 	flash.z_index = 20
+	flash.top_level = true
 	host.add_child(flash)
 	flash.global_position = center
 

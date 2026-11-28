@@ -215,8 +215,12 @@ func get_length() -> float:
 # stops holding a body: a body held still by a rope goes to sleep, and a sleeping body stays exactly where it is.
 func _wake_rigid_ends() -> void:
 	for e in [_end_a, _end_b]:
+		# (is_instance_valid BEFORE the cast: casting an already-freed body, e.g. a platform an explosion just
+		# destroyed, is a script error that halts the game)
+		if not is_instance_valid(e.body):
+			continue
 		var rb := e.body as RigidBody2D
-		if rb != null and is_instance_valid(rb) and not rb.freeze:
+		if rb != null and not rb.freeze:
 			rb.sleeping = false
 
 
@@ -231,8 +235,12 @@ func _exit_tree() -> void:
 func _release_rigid_ends() -> void:
 	var tree := get_tree()
 	for e in [_end_a, _end_b]:
+		# (is_instance_valid BEFORE the cast: this runs from _exit_tree, and the body may already be freed, e.g. a
+		# platform destroyed by an explosion. Casting a freed object is a script error that halts the game.)
+		if not is_instance_valid(e.body):
+			continue
 		var rb := e.body as RigidBody2D
-		if rb == null or not is_instance_valid(rb) or not rb.has_meta(&"_rope_restore_sleep"):
+		if rb == null or not rb.has_meta(&"_rope_restore_sleep"):
 			continue
 		var held_elsewhere := false
 		if tree != null:

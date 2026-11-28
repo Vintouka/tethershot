@@ -11,6 +11,10 @@ signal stuck(arrow: Arrow, target: Object)
 @export var stick_to_target := true     # ride along with whatever it hits
 @export_flags_2d_physics var hit_mask := 1 | 2    # which physics layers stop the arrow (1 = solid things, 2 = levers, which only arrows can touch)
 @export var stuck_arrow_hit_radius := 3.0   # how close (px) a flying arrow's tip must pass to a stuck arrow's shaft to destroy both
+@export_group("Out of Range")
+@export var destroy_out_of_bounds := true   # a flying arrow that leaves the level (the camera bounds layer, group "level_bounds") is destroyed
+@export var out_of_bounds_margin := 256.0   # how far (px) past the level bounds an arrow may fly before it is destroyed
+@export var max_distance_from_launch := 6000.0   # a flying arrow that gets further than this (px) from where it was launched is destroyed (0 = no limit; also covers levels without bounds)
 
 var rope_anchor: Marker2D = null    # where ropes tie on: the middle of the arrow's shaft
 var velocity := Vector2.ZERO
@@ -19,12 +23,17 @@ var shooter: CollisionObject2D = null  # the shooter is ignored, so it can't hit
 ## It is applied on top of the sounds' own setting, so the SFX volume slider scales every arrow the same way.
 var shoot_volume := 1.0
 var _age := 0.0
+var _launch_position := Vector2.ZERO   # where the arrow started (see max_distance_from_launch)
+var _kill_rect := Rect2()              # the area a flying arrow must stay in (the level bounds plus the margin)
+var _has_kill_rect := false
+var _bounds_looked_up := false
 var _bounced_off: Array[RID] = []   # bodies this arrow already bounced off, so it can't hit them again
 var _cleared_shooter := false       # true once the whole arrow has been outside whoever shot it
 var _gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 
 
 func _ready() -> void:
+	_launch_position = global_position
 	# Ropes tie to the middle of the arrow's shaft (the centre of its sprite), both while it
 	# flies and once it has stuck. The marker is a child, so it rides along with the arrow.
 	rope_anchor = Marker2D.new()
@@ -45,6 +54,7 @@ func get_rope_anchor() -> Node2D:
 # Call this AFTER adding the arrow to the scene
 func launch(from: Vector2, vel: Vector2, from_shooter: CollisionObject2D = null):
 	global_position = from
+	_launch_position = from
 	velocity = vel
 	shooter = from_shooter
 	rotation = velocity.angle()
@@ -53,8 +63,8 @@ func launch(from: Vector2, vel: Vector2, from_shooter: CollisionObject2D = null)
 
 func _physics_process(delta: float):
 	_age += delta
-	if _age > max_flight_time:
-		queue_free()
+	if _age > max_flight_time or _is_out_of_range():
+		destroy()   # (not just freed: destroy() also lets go of any rope this arrow was dragging, see below)
 		return
 
 	velocity.y += _gravity * gravity_scale * delta
@@ -63,6 +73,34 @@ func _physics_process(delta: float):
 	var to := from + velocity * delta
 
 	_move_and_check_collisions(from, to)
+
+# True once a flying arrow has left the level (past the camera bounds layer plus a margin) or got too far from where it
+# was launched. Such an arrow can never land on anything, so it is destroyed instead of flying on forever.
+func _is_out_of_range() -> bool:
+	if max_distance_from_launch > 0.0 and global_position.distance_to(_launch_position) > max_distance_from_launch:
+		return true
+	if not destroy_out_of_bounds:
+		return false
+	if not _bounds_looked_up:
+		_bounds_looked_up = true
+		_find_kill_rect()
+	return _has_kill_rect and not _kill_rect.has_point(global_position)
+
+
+# The level bounds are the used area of the TileMapLayer in group "level_bounds" (the same layer the camera is limited to)
+func _find_kill_rect() -> void:
+	var layer := get_tree().get_first_node_in_group(&"level_bounds") as TileMapLayer
+	if layer == null or layer.tile_set == null:
+		return
+	var rect := layer.get_used_rect()
+	if rect.size == Vector2i.ZERO:
+		return
+	var tile := Vector2(layer.tile_set.tile_size)
+	var top_left := layer.to_global(Vector2(rect.position) * tile)
+	var bottom_right := layer.to_global(Vector2(rect.end) * tile)
+	_kill_rect = Rect2(top_left, bottom_right - top_left).abs().grow(out_of_bounds_margin)
+	_has_kill_rect = true
+
 
 func _move_and_check_collisions(from: Vector2, to: Vector2):
 	var current_from := from
@@ -193,6 +231,11 @@ func _should_pass_through(result: Dictionary) -> bool:
 		var local_pos = target.to_local(sample_pos)
 		var map_pos = target.local_to_map(local_pos)
 		var tile_data = target.get_cell_tile_data(map_pos)
+		# Tiles flagged "arrows_pass_through" (custom data layer, e.g. the stone one-way platforms) never stop an arrow,
+		# from any direction. Plain one-way tiles (the wooden bridge) only let arrows through from below.
+		if tile_data and target.tile_set and target.tile_set.has_custom_data_layer_by_name(&"arrows_pass_through") \
+				and tile_data.get_custom_data(&"arrows_pass_through"):
+			return true
 		if tile_data and target.tile_set:
 			for i in range(target.tile_set.get_physics_layers_count()):
 				for poly_idx in range(tile_data.get_collision_polygons_count(i)):
@@ -321,7 +364,12 @@ func destroy() -> void:
 
 	for node in get_tree().get_nodes_in_group(&"ropes"):
 		var rope := node as Rope
-		if rope == null or rope.trailing or rope.is_queued_for_deletion():
+		if rope == null or rope.is_queued_for_deletion():
+			continue
+		if rope.trailing:
+			# A rope that is only trailing this (flying) arrow just goes away with it: the rope is reset
+			if rope.node_a == anchor or rope.node_b == anchor:
+				rope.queue_free()
 			continue
 		if rope.node_a == anchor or rope.node_b == anchor:
 			rope.snap(anchor.global_position)   # cut right at this arrow, so the rest hangs from the other end
