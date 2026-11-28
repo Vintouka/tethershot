@@ -179,7 +179,7 @@ always_active = true
 end_pause = 0.0
 
 [node name="WoodPlatform3" parent="Track5" index="0" unique_id=812039606 instance=ExtResource("6_lpedq")]
-position = Vector2(0, 246.01181)
+position = Vector2(0, 246.01477)
 rotation = 1.5707964
 size_tiles = Vector2i(3, 1)
 snap_to_grid = false
@@ -194,7 +194,7 @@ fixed_rotation = false
 align_to_track = true
 
 [node name="WoodPlatform3" parent="Track8" index="0" unique_id=921081854 instance=ExtResource("6_lpedq")]
-position = Vector2(8.148865, 0)
+position = Vector2(8.194214, 0)
 rotation = -3.1415925
 size_tiles = Vector2i(3, 1)
 snap_to_grid = false
@@ -228,7 +228,7 @@ triggers = [NodePath("../ArrowTarget")]
 snap_to_grid = false
 
 [node name="WoodPlatform5" parent="Track8" index="2" unique_id=1918857481 instance=ExtResource("6_lpedq")]
-position = Vector2(239, 169.99829)
+position = Vector2(239, 169.99786)
 rotation = -1.5707964
 size_tiles = Vector2i(3, 1)
 snap_to_grid = false
@@ -255,7 +255,7 @@ fixed_rotation = false
 align_to_track = true
 
 [node name="WoodPlatform3" parent="Track9" index="0" unique_id=1203209215 instance=ExtResource("6_lpedq")]
-position = Vector2(0, 92.99805)
+position = Vector2(0, 92.99756)
 rotation = 1.5707964
 size_tiles = Vector2i(3, 1)
 snap_to_grid = false
@@ -272,7 +272,7 @@ triggers = [NodePath("../ArrowTarget")]
 snap_to_grid = false
 
 [node name="WoodPlatform4" parent="Track9" index="1" unique_id=1601723137 instance=ExtResource("6_lpedq")]
-position = Vector2(239, 92.99805)
+position = Vector2(239, 92.99756)
 rotation = -1.5707964
 size_tiles = Vector2i(3, 1)
 snap_to_grid = false
@@ -326,6 +326,7 @@ gem_color = 2
 triggers = [NodePath("../ArrowTarget2")]
 
 [node name="Gem5" parent="." index="22" unique_id=1659756508 node_paths=PackedStringArray("triggers") instance=ExtResource("4_lpedq")]
+z_index = 51
 position = Vector2(624, 656)
 shape = 2
 gem_color = 2
