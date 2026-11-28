@@ -101,15 +101,15 @@ triggers = [NodePath("../RedTrigger")]
 
 [node name="Gem10" parent="." index="12" unique_id=769185039 node_paths=PackedStringArray("triggers") instance=ExtResource("2_4rvgf")]
 position = Vector2(1968, -304)
-triggers = [NodePath("../RedTrigger")]
+triggers = [NodePath("../ArrowTarget4")]
 
 [node name="Gem11" parent="." index="13" unique_id=968694807 node_paths=PackedStringArray("triggers") instance=ExtResource("2_4rvgf")]
 position = Vector2(1968, -176)
-triggers = [NodePath("../RedTrigger")]
+triggers = [NodePath("../ArrowTarget3")]
 
 [node name="Gem12" parent="." index="14" unique_id=165939837 node_paths=PackedStringArray("triggers") instance=ExtResource("2_4rvgf")]
 position = Vector2(1968, -48)
-triggers = [NodePath("../RedTrigger")]
+triggers = [NodePath("../ArrowTarget2")]
 
 [node name="Gem13" parent="." index="15" unique_id=1185804295 node_paths=PackedStringArray("triggers") instance=ExtResource("2_4rvgf")]
 position = Vector2(1232, -272)
@@ -145,7 +145,6 @@ position = Vector2(80, -240)
 interval = 1.1
 arrow_gravity_scale = 0.0
 stuck_arrow_lifetime = 1.0
-shoot_volume = null
 triggers = [NodePath("../GreenTrigger")]
 
 [node name="ArrowShooter7" parent="." index="22" unique_id=396822758 node_paths=PackedStringArray("triggers") instance=ExtResource("3_g8tau")]
@@ -155,7 +154,6 @@ interval = 1.1
 initial_delay = 0.65
 arrow_gravity_scale = 0.0
 stuck_arrow_lifetime = 1.0
-shoot_volume = null
 triggers = [NodePath("../GreenTrigger")]
 
 [node name="Track" parent="." index="23" unique_id=94902197 node_paths=PackedStringArray("platforms") instance=ExtResource("4_j8rst")]
@@ -212,7 +210,7 @@ end_pause = 3.0
 position = Vector2(-896, -496)
 
 [node name="WoodPlatform" parent="." index="35" unique_id=2087536384 instance=ExtResource("11_7c8pi")]
-position = Vector2(-767.67303, -659)
+position = Vector2(-767.6749, -659)
 snap_to_grid = false
 
 [node name="Gem8" parent="." index="36" unique_id=1353955896 node_paths=PackedStringArray("triggers") instance=ExtResource("2_4rvgf")]
@@ -252,7 +250,6 @@ direction = 2
 interval = 2.0
 arrow_gravity_scale = 1.0
 stuck_arrow_lifetime = 3.0
-shoot_volume = null
 
 [node name="ArrowShooter3" parent="." index="45" unique_id=2108188155 instance=ExtResource("3_g8tau")]
 position = Vector2(304, -816)
@@ -261,7 +258,6 @@ interval = 2.0
 initial_delay = 1.0
 arrow_gravity_scale = 1.0
 stuck_arrow_lifetime = 3.0
-shoot_volume = null
 
 [node name="ArrowShooter4" parent="." index="46" unique_id=1450792831 instance=ExtResource("3_g8tau")]
 position = Vector2(432, -816)
@@ -269,7 +265,6 @@ direction = 2
 interval = 2.0
 arrow_gravity_scale = 1.0
 stuck_arrow_lifetime = 3.0
-shoot_volume = null
 
 [node name="ArrowShooter5" parent="." index="47" unique_id=289407361 instance=ExtResource("3_g8tau")]
 position = Vector2(560, -816)
@@ -278,7 +273,6 @@ interval = 2.0
 initial_delay = 1.0
 arrow_gravity_scale = 1.0
 stuck_arrow_lifetime = 3.0
-shoot_volume = null
 
 [node name="ArrowShooter6" parent="." index="48" unique_id=797735372 instance=ExtResource("3_g8tau")]
 position = Vector2(688, -816)
@@ -286,7 +280,6 @@ direction = 2
 interval = 2.0
 arrow_gravity_scale = 1.0
 stuck_arrow_lifetime = 3.0
-shoot_volume = null
 
 [node name="WoodPlatform2" parent="." index="49" unique_id=1282638984 instance=ExtResource("11_7c8pi")]
 position = Vector2(1008, -336)
@@ -330,7 +323,7 @@ always_active = true
 end_pause = 0.0
 
 [node name="WoodPlatform3" parent="." index="57" unique_id=794067362 instance=ExtResource("11_7c8pi")]
-position = Vector2(1765, -340.72888)
+position = Vector2(1765, -340.84827)
 rotation = 1.5707964
 size_tiles = Vector2i(3, 1)
 snap_to_grid = false
@@ -343,7 +336,7 @@ always_active = true
 end_pause = 0.0
 
 [node name="WoodPlatform4" parent="." index="59" unique_id=123079873 instance=ExtResource("11_7c8pi")]
-position = Vector2(1876, -105.99515)
+position = Vector2(1876, -105.993515)
 rotation = 1.5707964
 size_tiles = Vector2i(3, 1)
 snap_to_grid = false

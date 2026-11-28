@@ -26,6 +26,9 @@ enum Substance { STONE, WOOD }   # (not "Material": that is a built-in Godot cla
 @export_group("Physics")
 ## Whether walking into it moves it.
 @export var pushable := true
+## Whether it presses pressure plates. Switch off for a purely visual block (e.g. one attached to a moving platform):
+## plates ignore its hitbox, even when it has been welded onto another body by Attach.
+@export var presses_plates := true
 ## Mass of one tile (a 2x2 block is 4 tiles). Applied when the game starts.
 @export var stone_mass_per_tile := 3.0
 @export var wood_mass_per_tile := 1.0
