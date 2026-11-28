@@ -12,35 +12,35 @@
 [ext_resource type="PackedScene" uid="uid://dl6n7l2btv0qi" path="res://objects/torch.tscn" id="10_t61ak"]
 [ext_resource type="PackedScene" uid="uid://jnov3rlo5smm" path="res://objects/pushable_block.tscn" id="11_wjn8k"]
 
-[sub_resource type="Curve2D" id="Curve2D_cg1vn"]
+[sub_resource type="Curve2D" id="Curve2D_e3ou2"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, -1424, 0, 0, 0, 0, 0, 603)
 }
 point_count = 2
 
-[sub_resource type="Curve2D" id="Curve2D_qu1ij"]
+[sub_resource type="Curve2D" id="Curve2D_6lgjq"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, -1424, 0, 0, 0, 0, 0, 603)
 }
 point_count = 2
 
-[sub_resource type="Curve2D" id="Curve2D_8i6cg"]
+[sub_resource type="Curve2D" id="Curve2D_kkvbt"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, -1424, 0, 0, 0, 0, 0, 603)
 }
 point_count = 2
 
-[sub_resource type="Curve2D" id="Curve2D_tosix"]
+[sub_resource type="Curve2D" id="Curve2D_ylini"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, -1424, 0, 0, 0, 0, 0, 603)
 }
 point_count = 2
 
-[sub_resource type="Curve2D" id="Curve2D_mype4"]
+[sub_resource type="Curve2D" id="Curve2D_70qwv"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 169, 0, -168.23705, 0, 168.23705, 0, 337, 0, 170.6905, -0.35049385, -170.6905, 0.35049385, 337, 189, 166.48457, 0, -166.48457, 0, 0, 189, -168.93803, 0, 168.93803, 0, 0, 0, 0, 0, 0, 0, 169, 0)
@@ -80,7 +80,7 @@ position = Vector2(-28, -61)
 
 [node name="Track" parent="." index="7" unique_id=1636185996 node_paths=PackedStringArray("platforms") instance=ExtResource("3_kkvbt")]
 position = Vector2(245, -394)
-curve = SubResource("Curve2D_cg1vn")
+curve = SubResource("Curve2D_e3ou2")
 platforms = [NodePath("StonePlatform"), NodePath("StonePlatform2"), NodePath("StonePlatform3"), NodePath("StonePlatform4"), NodePath("StonePlatform5"), NodePath("StonePlatform6")]
 reversed = true
 always_active = true
@@ -90,7 +90,6 @@ teleport_loop = true
 [node name="StonePlatform" parent="Track" index="0" unique_id=1238144435 instance=ExtResource("4_ylini")]
 position = Vector2(0, -1255.085)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track/StonePlatform" index="1" unique_id=1170321080 instance=ExtResource("5_70qwv")]
@@ -106,7 +105,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform2" parent="Track" index="1" unique_id=1990505844 instance=ExtResource("4_ylini")]
 position = Vector2(0, -917.25024)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track/StonePlatform2" index="1" unique_id=159963515 instance=ExtResource("5_70qwv")]
@@ -122,7 +120,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform3" parent="Track" index="2" unique_id=840859113 instance=ExtResource("4_ylini")]
 position = Vector2(0, -579.4167)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track/StonePlatform3" index="1" unique_id=983958452 instance=ExtResource("5_70qwv")]
@@ -138,7 +135,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform4" parent="Track" index="3" unique_id=1673967811 instance=ExtResource("4_ylini")]
 position = Vector2(0, -241.58258)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track/StonePlatform4" index="1" unique_id=385122441 instance=ExtResource("5_70qwv")]
@@ -154,7 +150,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform5" parent="Track" index="4" unique_id=1615842303 instance=ExtResource("4_ylini")]
 position = Vector2(0, 96.25064)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track/StonePlatform5" index="1" unique_id=1222801905 instance=ExtResource("5_70qwv")]
@@ -170,7 +165,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform6" parent="Track" index="5" unique_id=660868509 instance=ExtResource("4_ylini")]
 position = Vector2(0, 434.085)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track/StonePlatform6" index="1" unique_id=1881739156 instance=ExtResource("5_70qwv")]
@@ -185,7 +179,7 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 
 [node name="Track2" parent="." index="8" unique_id=1822814349 node_paths=PackedStringArray("platforms") instance=ExtResource("3_kkvbt")]
 position = Vector2(461, -394)
-curve = SubResource("Curve2D_qu1ij")
+curve = SubResource("Curve2D_6lgjq")
 platforms = [NodePath("StonePlatform"), NodePath("StonePlatform2"), NodePath("StonePlatform3"), NodePath("StonePlatform4"), NodePath("StonePlatform5"), NodePath("StonePlatform6")]
 speed = 80.0
 always_active = true
@@ -195,7 +189,6 @@ teleport_loop = true
 [node name="StonePlatform" parent="Track2" index="0" unique_id=501140143 instance=ExtResource("4_ylini")]
 position = Vector2(0, -1255.085)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track2/StonePlatform" index="1" unique_id=725512877 instance=ExtResource("5_70qwv")]
@@ -211,7 +204,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform2" parent="Track2" index="1" unique_id=1502985645 instance=ExtResource("4_ylini")]
 position = Vector2(0, -917.25024)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track2/StonePlatform2" index="1" unique_id=155077741 instance=ExtResource("5_70qwv")]
@@ -227,7 +219,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform3" parent="Track2" index="2" unique_id=1433497994 instance=ExtResource("4_ylini")]
 position = Vector2(0, -579.4167)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track2/StonePlatform3" index="1" unique_id=1625037700 instance=ExtResource("5_70qwv")]
@@ -243,7 +234,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform4" parent="Track2" index="3" unique_id=563846698 instance=ExtResource("4_ylini")]
 position = Vector2(0, -241.58258)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track2/StonePlatform4" index="1" unique_id=1218436065 instance=ExtResource("5_70qwv")]
@@ -259,7 +249,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform5" parent="Track2" index="4" unique_id=1979945383 instance=ExtResource("4_ylini")]
 position = Vector2(0, 96.25064)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track2/StonePlatform5" index="1" unique_id=1885368306 instance=ExtResource("5_70qwv")]
@@ -275,7 +264,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform6" parent="Track2" index="5" unique_id=396576568 instance=ExtResource("4_ylini")]
 position = Vector2(0, 434.085)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track2/StonePlatform6" index="1" unique_id=1196633378 instance=ExtResource("5_70qwv")]
@@ -290,7 +278,7 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 
 [node name="Track4" parent="." index="9" unique_id=1899059995 node_paths=PackedStringArray("platforms") instance=ExtResource("3_kkvbt")]
 position = Vector2(900, -394)
-curve = SubResource("Curve2D_8i6cg")
+curve = SubResource("Curve2D_kkvbt")
 platforms = [NodePath("StonePlatform"), NodePath("StonePlatform2"), NodePath("StonePlatform3"), NodePath("StonePlatform4"), NodePath("StonePlatform5"), NodePath("StonePlatform6")]
 speed = 80.0
 always_active = true
@@ -301,7 +289,6 @@ teleport_loop = true
 position = Vector2(0, -1255.085)
 rotation = 3.1415927
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track4/StonePlatform" index="1" unique_id=1749830032 instance=ExtResource("5_70qwv")]
@@ -318,7 +305,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 position = Vector2(0, -917.25024)
 rotation = 3.1415927
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track4/StonePlatform2" index="1" unique_id=831760598 instance=ExtResource("5_70qwv")]
@@ -335,7 +321,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 position = Vector2(0, -579.4167)
 rotation = 3.1415927
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track4/StonePlatform3" index="1" unique_id=525032167 instance=ExtResource("5_70qwv")]
@@ -352,7 +337,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 position = Vector2(0, -241.58258)
 rotation = 3.1415927
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track4/StonePlatform4" index="1" unique_id=2084308708 instance=ExtResource("5_70qwv")]
@@ -369,7 +353,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 position = Vector2(0, 96.25064)
 rotation = 3.1415927
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track4/StonePlatform5" index="1" unique_id=1420324851 instance=ExtResource("5_70qwv")]
@@ -386,7 +369,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 position = Vector2(0, 434.085)
 rotation = 3.1415927
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track4/StonePlatform6" index="1" unique_id=619552890 instance=ExtResource("5_70qwv")]
@@ -401,7 +383,7 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 
 [node name="Track3" parent="." index="10" unique_id=546245600 node_paths=PackedStringArray("platforms") instance=ExtResource("3_kkvbt")]
 position = Vector2(683, -394)
-curve = SubResource("Curve2D_tosix")
+curve = SubResource("Curve2D_ylini")
 platforms = [NodePath("StonePlatform"), NodePath("StonePlatform2"), NodePath("StonePlatform3"), NodePath("StonePlatform4"), NodePath("StonePlatform5"), NodePath("StonePlatform6")]
 reversed = true
 always_active = true
@@ -411,7 +393,6 @@ teleport_loop = true
 [node name="StonePlatform" parent="Track3" index="0" unique_id=1138985561 instance=ExtResource("4_ylini")]
 position = Vector2(0, -1255.085)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track3/StonePlatform" index="1" unique_id=1161579297 instance=ExtResource("5_70qwv")]
@@ -427,7 +408,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform2" parent="Track3" index="1" unique_id=686944919 instance=ExtResource("4_ylini")]
 position = Vector2(0, -917.25024)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track3/StonePlatform2" index="1" unique_id=1407339977 instance=ExtResource("5_70qwv")]
@@ -443,7 +423,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform3" parent="Track3" index="2" unique_id=825735963 instance=ExtResource("4_ylini")]
 position = Vector2(0, -579.4167)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track3/StonePlatform3" index="1" unique_id=219771818 instance=ExtResource("5_70qwv")]
@@ -459,7 +438,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform4" parent="Track3" index="3" unique_id=2054410095 instance=ExtResource("4_ylini")]
 position = Vector2(0, -241.58258)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track3/StonePlatform4" index="1" unique_id=493838497 instance=ExtResource("5_70qwv")]
@@ -475,7 +453,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform5" parent="Track3" index="4" unique_id=1560012677 instance=ExtResource("4_ylini")]
 position = Vector2(0, 96.25064)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track3/StonePlatform5" index="1" unique_id=1712831558 instance=ExtResource("5_70qwv")]
@@ -491,7 +468,6 @@ metadata/_custom_type_script = "uid://ci0t3rblbkmkn"
 [node name="StonePlatform6" parent="Track3" index="5" unique_id=540575034 instance=ExtResource("4_ylini")]
 position = Vector2(0, 434.085)
 size_tiles = Vector2i(5, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="SpikeStrip" parent="Track3/StonePlatform6" index="1" unique_id=518532406 instance=ExtResource("5_70qwv")]
@@ -516,7 +492,7 @@ triggers = [NodePath("../Track5/StonePlatform2/Lever")]
 
 [node name="Track5" parent="." index="13" unique_id=1150440353 node_paths=PackedStringArray("platforms") instance=ExtResource("3_kkvbt")]
 position = Vector2(1299, -387)
-curve = SubResource("Curve2D_mype4")
+curve = SubResource("Curve2D_70qwv")
 platforms = [NodePath("StonePlatform"), NodePath("StonePlatform2")]
 always_active = true
 even_spacing = true
@@ -524,7 +500,6 @@ even_spacing = true
 [node name="StonePlatform" parent="Track5" index="0" unique_id=919082716 instance=ExtResource("4_ylini")]
 position = Vector2(-125.784424, 94.31546)
 size_tiles = Vector2i(6, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="PressurePlate" parent="Track5/StonePlatform" index="1" unique_id=571594596 instance=ExtResource("8_5jg1u")]
@@ -537,7 +512,6 @@ triggers = [NodePath("../PressurePlate")]
 [node name="StonePlatform2" parent="Track5" index="1" unique_id=183438127 instance=ExtResource("4_ylini")]
 position = Vector2(464.099, 94.60651)
 size_tiles = Vector2i(6, 2)
-presses_plates = null
 snap_to_grid = false
 
 [node name="Lever" parent="Track5/StonePlatform2" index="1" unique_id=992523916 instance=ExtResource("9_nqn77")]
@@ -567,17 +541,16 @@ position = Vector2(784, -224)
 position = Vector2(784, -736)
 
 [node name="Torch5" parent="." index="19" unique_id=368948060 instance=ExtResource("10_t61ak")]
-position = Vector2(1232, -224)
+position = Vector2(1232, -480)
 
 [node name="Torch6" parent="." index="20" unique_id=917693584 instance=ExtResource("10_t61ak")]
 position = Vector2(1232, -736)
 
 [node name="Torch7" parent="." index="21" unique_id=91289822 instance=ExtResource("10_t61ak")]
-position = Vector2(1680, -224)
+position = Vector2(1680, -480)
 
 [node name="Torch8" parent="." index="22" unique_id=1410648320 instance=ExtResource("10_t61ak")]
 position = Vector2(1680, -736)
 
 [node name="PushableBlock" parent="." index="23" unique_id=220761023 instance=ExtResource("11_wjn8k")]
 position = Vector2(1472, -480)
-presses_plates = null
