@@ -8,22 +8,23 @@
 [ext_resource type="PackedScene" path="res://objects/track.tscn" id="6_b11mb"]
 [ext_resource type="PackedScene" uid="uid://o27idb0yj8no" path="res://objects/stone_platform.tscn" id="7_a7bpo"]
 [ext_resource type="PackedScene" uid="uid://b550nt7nqyyeq" path="res://objects/lever.tscn" id="8_ccbon"]
+[ext_resource type="PackedScene" uid="uid://dl6n7l2btv0qi" path="res://objects/torch.tscn" id="9_b11mb"]
 
-[sub_resource type="Curve2D" id="Curve2D_ccbon"]
+[sub_resource type="Curve2D" id="Curve2D_a7bpo"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -400, 0)
 }
 point_count = 2
 
-[sub_resource type="Curve2D" id="Curve2D_b11mb"]
+[sub_resource type="Curve2D" id="Curve2D_cv4fb"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.5264282, -85.63675, 0, 0, 0, 0, 0, -200)
 }
 point_count = 3
 
-[sub_resource type="Curve2D" id="Curve2D_a7bpo"]
+[sub_resource type="Curve2D" id="Curve2D_b26th"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -800, 0)
@@ -79,10 +80,10 @@ size_tiles = Vector2i(5, 1)
 [node name="ExplosiveBarrel" parent="." index="14" unique_id=350079189 instance=ExtResource("5_ccbon")]
 position = Vector2(1056, 32)
 
-[node name="Track" parent="." index="15" unique_id=439763299 node_paths=PackedStringArray("platform", "triggers") instance=ExtResource("6_b11mb")]
+[node name="Track" parent="." index="15" unique_id=439763299 node_paths=PackedStringArray("platforms", "triggers") instance=ExtResource("6_b11mb")]
 position = Vector2(1399, 31)
-curve = SubResource("Curve2D_ccbon")
-platform = NodePath("../StonePlatform")
+curve = SubResource("Curve2D_a7bpo")
+platforms = [NodePath("../StonePlatform")]
 speed = 1720.0
 triggers = [NodePath("../PressurePlate6")]
 
@@ -112,10 +113,10 @@ triggers = [NodePath("../PressurePlate5")]
 [node name="Lever" parent="." index="21" unique_id=992523916 instance=ExtResource("8_ccbon")]
 position = Vector2(-944, 1024)
 
-[node name="Track2" parent="." index="22" unique_id=1229378772 node_paths=PackedStringArray("platform", "triggers") instance=ExtResource("6_b11mb")]
+[node name="Track2" parent="." index="22" unique_id=1229378772 node_paths=PackedStringArray("platforms", "triggers") instance=ExtResource("6_b11mb")]
 position = Vector2(-1153, 1088)
-curve = SubResource("Curve2D_b11mb")
-platform = NodePath("../StonePlatform2")
+curve = SubResource("Curve2D_cv4fb")
+platforms = [NodePath("../StonePlatform2")]
 speed = 750.0
 triggers = [NodePath("../Lever")]
 end_pause = 2.0
@@ -124,12 +125,33 @@ end_pause = 2.0
 position = Vector2(-1153, 1088)
 snap_to_grid = false
 
-[node name="Track3" parent="." index="24" unique_id=694480812 node_paths=PackedStringArray("platform") instance=ExtResource("6_b11mb")]
+[node name="Track3" parent="." index="24" unique_id=694480812 node_paths=PackedStringArray("platforms") instance=ExtResource("6_b11mb")]
 position = Vector2(-1313, -80)
-curve = SubResource("Curve2D_a7bpo")
-platform = NodePath("../WoodPlatform3")
+curve = SubResource("Curve2D_b26th")
+platforms = [NodePath("../WoodPlatform3")]
 always_active = true
 
 [node name="WoodPlatform3" parent="." index="25" unique_id=9140362 instance=ExtResource("4_sepjv")]
 position = Vector2(-1313, -80)
 snap_to_grid = false
+
+[node name="Torch" parent="." index="27" unique_id=984167495 instance=ExtResource("9_b11mb")]
+position = Vector2(-176, -128)
+
+[node name="Torch2" parent="." index="28" unique_id=868449435 instance=ExtResource("9_b11mb")]
+position = Vector2(816, 352)
+
+[node name="Torch3" parent="." index="29" unique_id=2136820390 instance=ExtResource("9_b11mb")]
+position = Vector2(-624, 960)
+
+[node name="Torch4" parent="." index="30" unique_id=1882465058 instance=ExtResource("9_b11mb")]
+position = Vector2(-1040, 960)
+
+[node name="Torch5" parent="." index="31" unique_id=89293815 instance=ExtResource("9_b11mb")]
+position = Vector2(-2448, 960)
+
+[node name="Torch6" parent="." index="32" unique_id=1425735729 instance=ExtResource("9_b11mb")]
+position = Vector2(-1424, 992)
+
+[node name="Torch7" parent="." index="33" unique_id=358652512 instance=ExtResource("9_b11mb")]
+position = Vector2(-1584, 992)

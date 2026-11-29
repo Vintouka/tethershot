@@ -5,15 +5,16 @@
 [ext_resource type="PackedScene" uid="uid://o27idb0yj8no" path="res://objects/stone_platform.tscn" id="3_eoivg"]
 [ext_resource type="PackedScene" uid="uid://b550nt7nqyyeq" path="res://objects/lever.tscn" id="4_eoivg"]
 [ext_resource type="PackedScene" uid="uid://dy61mm01vvayu" path="res://objects/gem.tscn" id="5_tu44s"]
+[ext_resource type="PackedScene" uid="uid://dl6n7l2btv0qi" path="res://objects/torch.tscn" id="6_rj5u4"]
 
-[sub_resource type="Curve2D" id="Curve2D_tu44s"]
+[sub_resource type="Curve2D" id="Curve2D_x27qk"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1000, 0)
 }
 point_count = 2
 
-[sub_resource type="Curve2D" id="Curve2D_rj5u4"]
+[sub_resource type="Curve2D" id="Curve2D_5n8do"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -600)
@@ -37,20 +38,20 @@ position = Vector2(2624, 384)
 [node name="Player" parent="." index="5" unique_id=448157502]
 position = Vector2(234, 29)
 
-[node name="Track" parent="." index="6" unique_id=1969426099 node_paths=PackedStringArray("platform") instance=ExtResource("2_b1vqp")]
+[node name="Track" parent="." index="6" unique_id=1969426099 node_paths=PackedStringArray("platforms") instance=ExtResource("2_b1vqp")]
 position = Vector2(703, 768)
-curve = SubResource("Curve2D_tu44s")
-platform = NodePath("../StonePlatform")
+curve = SubResource("Curve2D_x27qk")
+platforms = [NodePath("../StonePlatform")]
 always_active = true
 
 [node name="StonePlatform" parent="." index="7" unique_id=1238144435 instance=ExtResource("3_eoivg")]
 position = Vector2(703, 768)
 snap_to_grid = false
 
-[node name="Track2" parent="." index="8" unique_id=1266436619 node_paths=PackedStringArray("platform", "triggers") instance=ExtResource("2_b1vqp")]
+[node name="Track2" parent="." index="8" unique_id=1266436619 node_paths=PackedStringArray("platforms", "triggers") instance=ExtResource("2_b1vqp")]
 position = Vector2(2175, 1374)
-curve = SubResource("Curve2D_rj5u4")
-platform = NodePath("../StonePlatform2")
+curve = SubResource("Curve2D_5n8do")
+platforms = [NodePath("../StonePlatform2")]
 speed = 500.0
 triggers = [NodePath("../Lever")]
 
@@ -71,3 +72,24 @@ triggers = [NodePath("../Lever")]
 position = Vector2(3088, 1360)
 shape = 1
 triggers = [NodePath("../Lever")]
+
+[node name="Torch" parent="." index="14" unique_id=984167495 instance=ExtResource("6_rj5u4")]
+position = Vector2(240, -32)
+
+[node name="Torch2" parent="." index="15" unique_id=1885529474 instance=ExtResource("6_rj5u4")]
+position = Vector2(80, 640)
+
+[node name="Torch3" parent="." index="16" unique_id=1587359765 instance=ExtResource("6_rj5u4")]
+position = Vector2(496, 992)
+
+[node name="Torch4" parent="." index="17" unique_id=697275011 instance=ExtResource("6_rj5u4")]
+position = Vector2(2128, 896)
+
+[node name="Torch5" parent="." index="18" unique_id=338375006 instance=ExtResource("6_rj5u4")]
+position = Vector2(2224, 896)
+
+[node name="Torch6" parent="." index="19" unique_id=1763659563 instance=ExtResource("6_rj5u4")]
+position = Vector2(2704, 384)
+
+[node name="Torch7" parent="." index="20" unique_id=649588450 instance=ExtResource("6_rj5u4")]
+position = Vector2(2544, 384)

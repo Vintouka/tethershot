@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://jnov3rlo5smm" path="res://objects/pushable_block.tscn" id="3_lqyau"]
 [ext_resource type="Script" uid="uid://dxli405kccfl3" path="res://rope.gd" id="4_j745c"]
 [ext_resource type="PackedScene" uid="uid://bwu7fike2iise" path="res://objects/explosive_barrel.tscn" id="5_a7ruh"]
+[ext_resource type="PackedScene" uid="uid://dl6n7l2btv0qi" path="res://objects/torch.tscn" id="6_a7ruh"]
 
 [node name="BaseLevel" unique_id=1459637001 instance=ExtResource("1_kjyop")]
 
@@ -96,3 +97,30 @@ position = Vector2(-688, 144)
 direction = 2
 interval = 0.25
 initial_delay = 0.25
+
+[node name="Torch" parent="." index="21" unique_id=984167495 instance=ExtResource("6_a7ruh")]
+position = Vector2(1456, -352)
+
+[node name="Torch2" parent="." index="22" unique_id=1818752434 instance=ExtResource("6_a7ruh")]
+position = Vector2(-464, 352)
+
+[node name="Torch3" parent="." index="23" unique_id=1253681877 instance=ExtResource("6_a7ruh")]
+position = Vector2(-784, 352)
+
+[node name="Torch4" parent="." index="24" unique_id=152608306 instance=ExtResource("6_a7ruh")]
+position = Vector2(-16, 256)
+
+[node name="Torch5" parent="." index="25" unique_id=293786963 instance=ExtResource("6_a7ruh")]
+position = Vector2(-176, 256)
+
+[node name="Torch6" parent="." index="26" unique_id=952831917 instance=ExtResource("6_a7ruh")]
+position = Vector2(1200, 256)
+
+[node name="Torch7" parent="." index="27" unique_id=953456252 instance=ExtResource("6_a7ruh")]
+position = Vector2(912, -352)
+
+[node name="Torch8" parent="." index="28" unique_id=1156636627 instance=ExtResource("6_a7ruh")]
+position = Vector2(-720, 608)
+
+[node name="Torch9" parent="." index="29" unique_id=482667794 instance=ExtResource("6_a7ruh")]
+position = Vector2(-880, 608)

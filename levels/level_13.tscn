@@ -9,15 +9,16 @@
 [ext_resource type="PackedScene" path="res://objects/track.tscn" id="7_igpk3"]
 [ext_resource type="PackedScene" uid="uid://o27idb0yj8no" path="res://objects/stone_platform.tscn" id="8_v27dr"]
 [ext_resource type="PackedScene" uid="uid://dy61mm01vvayu" path="res://objects/gem.tscn" id="9_v27dr"]
+[ext_resource type="PackedScene" uid="uid://dl6n7l2btv0qi" path="res://objects/torch.tscn" id="10_3bxks"]
 
-[sub_resource type="Curve2D" id="Curve2D_mb5ji"]
+[sub_resource type="Curve2D" id="Curve2D_et7ot"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 500, 0, 0, 0, 0, 0, 0, 0)
 }
 point_count = 2
 
-[sub_resource type="Curve2D" id="Curve2D_3bxks"]
+[sub_resource type="Curve2D" id="Curve2D_v8hqk"]
 resource_local_to_scene = true
 _data = {
 "points": PackedVector2Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -200)
@@ -79,7 +80,7 @@ metadata/_custom_type_script = "uid://dxli405kccfl3"
 
 [node name="Track" parent="." index="16" unique_id=1360800099 node_paths=PackedStringArray("platforms") instance=ExtResource("7_igpk3")]
 position = Vector2(-1436, 64)
-curve = SubResource("Curve2D_mb5ji")
+curve = SubResource("Curve2D_et7ot")
 platforms = [NodePath("../StonePlatform")]
 always_active = true
 
@@ -96,7 +97,7 @@ size_tiles = Vector2i(7, 1)
 
 [node name="Track2" parent="." index="20" unique_id=1240196566 node_paths=PackedStringArray("platforms", "triggers") instance=ExtResource("7_igpk3")]
 position = Vector2(-782, 256)
-curve = SubResource("Curve2D_3bxks")
+curve = SubResource("Curve2D_v8hqk")
 platforms = [NodePath("../StonePlatform2")]
 speed = 500.0
 triggers = [NodePath("../PressurePlate4")]
@@ -148,3 +149,9 @@ triggers = [NodePath("../PressurePlate3")]
 position = Vector2(272, 240)
 gem_color = 7
 triggers = [NodePath("../PressurePlate3")]
+
+[node name="Torch" parent="." index="31" unique_id=984167495 instance=ExtResource("10_3bxks")]
+position = Vector2(400, 160)
+
+[node name="Torch2" parent="." index="32" unique_id=1257565558 instance=ExtResource("10_3bxks")]
+position = Vector2(240, 160)
