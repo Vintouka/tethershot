@@ -39,6 +39,8 @@ const PALETTE := [
 	Color(1.00, 0.42, 0.82),   # PINK
 ]
 const GLOW_TEXTURE_SIZE := 128
+## Layer (absolute z-index) of a gem that hangs free in the level: above the background (-2), beneath everything else.
+const FREE_Z := -1
 
 @export var shape: GemShape = GemShape.DIAMOND:
 	set(value):
@@ -108,6 +110,7 @@ var is_lit: bool:
 
 
 func _ready() -> void:
+	_update_layer()
 	_build_nodes()
 	if Engine.is_editor_hint():
 		set_notify_transform(true)
@@ -128,6 +131,33 @@ func _ready() -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED and Engine.is_editor_hint() and snap_to_grid:
 		GridSnap.apply(self, Vector2i(1, 1), grid_size)
+	elif what == NOTIFICATION_PARENTED:
+		_update_layer()   # (reparenting a gem in the editor changes the layer it is drawn on)
+
+
+# Which layer the gem is drawn on depends on what it is parented to:
+#   - a TileMapLayer (the terrain): just above that layer, so a gem on a solid tile shows on top of the terrain.
+#   - a physics object (a platform, crate...): just above that object, so it rides on it and is hidden with it
+#     when the object slides behind terrain.
+#   - anything else (the level itself): right at the back, above the background but beneath everything else, so
+#     platforms, doors, arrows, terrain and the player all cover it.
+func _update_layer() -> void:
+	if _layer_holder() != null:
+		z_as_relative = true
+		z_index = 1
+	else:
+		z_as_relative = false
+		z_index = FREE_Z
+
+
+# The closest TileMapLayer or physics body above the gem, or null if it hangs free in the level
+func _layer_holder() -> Node:
+	var n := get_parent()
+	while n != null:
+		if n is TileMapLayer or n is PhysicsBody2D:
+			return n
+		n = n.get_parent()
+	return null
 
 
 # Lights the gem or darkens it from code (the triggers override it the next time one of them changes)

@@ -11,10 +11,14 @@ extends Node2D
 ## the rope is tied to that body, at that node's position.
 ##
 ## The rope only pulls when it's taut, so it can go slack and sag.
-## It can only be snapped by a moving fixed object (e.g. a platform on a track) that
-## drags the ends too far apart. Players and crates can never break it.
+## It is snapped by a moving fixed object (e.g. a platform on a track) that drags the ends too far apart, and also by
+## any physics object (a track platform, a crate...) that pushes into the rope and stretches it by shoving a corner of
+## it out of line. Players and crates pulling on an END of the rope can never break it.
 
 signal snapped
+
+## How far (px) a corner may sit from the straight path of the rope, with nothing blocking that path, before the rope lets go of it.
+const UNWRAP_DISTANCE := 3.0
 
 @export_group("Ends")
 ## What end A is tied to. Tip: add a Marker2D where you want the rope to attach.
@@ -92,7 +96,8 @@ signal snapped
 
 @export_group("Snapping")
 @export var breakable := true
-## Snaps if a MOVING fixed object (platform on a track, etc.) drags the ends further apart than this...
+## Snaps if a MOVING fixed object (platform on a track, etc.) drags the ends further apart than this, or if a physics
+## body (platform, crate...) pushes into the rope and stretches it by this much...
 @export_range(1.0, 1000.0, 1.0, "or_greater", "suffix:px") var max_stretch := 48.0
 ## ...for at least this long (seconds). 0 = snaps instantly.
 @export_range(0.0, 2.0, 0.01, "or_greater", "suffix:s") var snap_delay := 0.1
@@ -460,9 +465,10 @@ func _solve(delta: float) -> void:
 	chain = _chain()
 	var remaining := maxf(_path_length(chain) - _length, 0.0)
 
-	# --- Snapping: only a moving fixed object (platform on a track, etc.) can break a rope.
-	#     Players and crates can never snap it, no matter how hard they pull.
-	var driven_by_mover: bool = a.moving or b.moving
+	# --- Snapping: a moving fixed object (platform on a track, etc.) dragging an end, or a physics body (platform,
+	#     crate...) pushing into the rope and shoving a corner of it out of line, can break the rope. Players and
+	#     crates pulling on an END can never snap it, no matter how hard they pull.
+	var driven_by_mover: bool = a.moving or b.moving or _corner_held_by_body()
 	if breakable and driven_by_mover and remaining > max_stretch:
 		_stretch_time += delta
 		if _stretch_time >= snap_delay:
@@ -496,6 +502,16 @@ func _chain() -> PackedVector2Array:
 	c.append_array(_piv_pos)
 	c.append(_end_b.point)
 	return c
+
+
+# True while the rope is bent around a corner that sits on a physics body (a platform on a track, a crate...). Such a
+# body stretches the rope by pushing that corner out of line, which the ends can't do anything about, so like a moving
+# end it is allowed to snap the rope.
+func _corner_held_by_body() -> bool:
+	for id in _piv_holder:
+		if id != 0:
+			return true
+	return false
 
 
 static func _path_length(c: PackedVector2Array) -> float:
@@ -545,9 +561,20 @@ func _update_wraps(add_budget: int) -> void:
 		var p := c[i + 1]
 		var next := c[i + 2]
 		var bend := signf((p - prev).cross(next - p))
+		var skin_prev := _skin_at(i, c.size())
+		var skin_next := _skin_at(i + 2, c.size())
 		if bend != _piv_sign[i]:
-			var hit := _segment_hit(prev, next, _skin_at(i, c.size()), _skin_at(i + 2, c.size()))
-			if hit.is_empty():
+			if _segment_hit(prev, next, skin_prev, skin_next).is_empty():
+				_remove_pivot(i)
+		elif Geometry2D.get_closest_point_to_segment(p, prev, next).distance_to(p) > UNWRAP_DISTANCE \
+				and not _corner_is_hooked(p, prev, next):
+			# The corner is still on the same side, but well away from the straight path and nothing is in the way of
+			# that path any more. The corner is only let go if it is not hooked on anything either (see
+			# _corner_is_hooked): a rope draped over a thin beam or pulley with both ends hanging below it also has a
+			# clear straight path, but it still has terrain between the corner and that path and must stay wrapped.
+			# What is left is a corner left behind by something that has since moved away (a platform that pushed the
+			# rope down onto a ledge, say). Without this the rope stays hooked on it forever.
+			if _segment_hit(prev, next, skin_prev, skin_next).is_empty():
 				_remove_pivot(i)
 		i -= 1
 
@@ -616,6 +643,16 @@ func _body_xform(n: Node2D) -> Transform2D:
 func _clear_of(from: Vector2, to: Vector2, collider: Object) -> bool:
 	var h := _cast_ray(from, to)
 	return h.is_empty() or h.collider != collider
+
+
+# True if the corner `p` is still hooked on something: there is terrain between the corner and the straight path
+# between its neighbours. A rope draped over a thin beam, pulley or ledge with both ends hanging below it has a
+# straight end-to-end path that passes UNDER the obstacle without touching it, yet the rope can't take that path
+# without going through the obstacle, so the corner has to stay. A corner that was only left behind (the thing that
+# pushed the rope onto a ledge has gone) has open space between it and the straight path, so it is let go.
+func _corner_is_hooked(p: Vector2, prev: Vector2, next: Vector2) -> bool:
+	var target := Geometry2D.get_closest_point_to_segment(p, prev, next)
+	return not _cast_ray(p, target).is_empty()
 
 
 # Corners on crates and platforms must move with them

@@ -53,6 +53,32 @@ position = Vector2(-912, -160)
 [node name="Torch5" parent="Terrain" index="9" unique_id=1764250211 instance=ExtResource("2_6w184")]
 position = Vector2(-912, -576)
 
+[node name="Gem" parent="Terrain" index="10" unique_id=909504570 node_paths=PackedStringArray("triggers") instance=ExtResource("9_hapfj")]
+z_index = 1
+position = Vector2(-816, -688)
+shape = 2
+gem_color = 5
+triggers = [NodePath("../../ArrowTarget")]
+
+[node name="Gem2" parent="Terrain" index="11" unique_id=766569275 node_paths=PackedStringArray("triggers") instance=ExtResource("9_hapfj")]
+z_index = 1
+position = Vector2(-624, -496)
+shape = 2
+gem_color = 5
+triggers = [NodePath("../../ArrowTarget")]
+
+[node name="Gem3" parent="Terrain" index="12" unique_id=1274390263 node_paths=PackedStringArray("triggers") instance=ExtResource("9_hapfj")]
+z_index = 1
+position = Vector2(-592, -112)
+gem_color = 6
+triggers = [NodePath("../../PressurePlate")]
+
+[node name="Gem4" parent="Terrain" index="13" unique_id=1528874836 node_paths=PackedStringArray("triggers") instance=ExtResource("9_hapfj")]
+z_index = 1
+position = Vector2(-688, 16)
+gem_color = 6
+triggers = [NodePath("../../PressurePlate")]
+
 [node name="LevelGoal" parent="." index="4" unique_id=1156417250]
 position = Vector2(256, -64)
 
@@ -136,59 +162,37 @@ position = Vector2(178, 0)
 position = Vector2(-832, -640)
 side = 3
 
-[node name="Gem" parent="." index="21" unique_id=909504570 node_paths=PackedStringArray("triggers") instance=ExtResource("9_hapfj")]
-position = Vector2(-816, -688)
-shape = 2
-gem_color = 5
-triggers = [NodePath("../ArrowTarget")]
-
-[node name="Gem2" parent="." index="22" unique_id=766569275 node_paths=PackedStringArray("triggers") instance=ExtResource("9_hapfj")]
-position = Vector2(-624, -496)
-shape = 2
-gem_color = 5
-triggers = [NodePath("../ArrowTarget")]
-
-[node name="Gem3" parent="." index="23" unique_id=1274390263 node_paths=PackedStringArray("triggers") instance=ExtResource("9_hapfj")]
-position = Vector2(-592, -112)
-gem_color = 6
-triggers = [NodePath("../PressurePlate")]
-
-[node name="Gem4" parent="." index="24" unique_id=1528874836 node_paths=PackedStringArray("triggers") instance=ExtResource("9_hapfj")]
-position = Vector2(-688, 16)
-gem_color = 6
-triggers = [NodePath("../PressurePlate")]
-
-[node name="TextBillboard" parent="." index="25" unique_id=1135531470 instance=ExtResource("10_hapfj")]
+[node name="TextBillboard" parent="." index="21" unique_id=1135531470 instance=ExtResource("10_hapfj")]
 offset_left = -562.0
 offset_top = -266.0
 offset_right = -421.0
 offset_bottom = -194.0
 text = "Use arrows to cut ropes!"
 
-[node name="TextBillboard3" parent="." index="26" unique_id=1699528941 instance=ExtResource("10_hapfj")]
+[node name="TextBillboard3" parent="." index="22" unique_id=1699528941 instance=ExtResource("10_hapfj")]
 offset_left = -565.0
 offset_top = -822.0
 offset_right = -390.0
 offset_bottom = -740.0
 text = "Press S or the down arrow to drop down"
 
-[node name="TextBillboard2" parent="." index="27" unique_id=766138597 instance=ExtResource("10_hapfj")]
+[node name="TextBillboard2" parent="." index="23" unique_id=766138597 instance=ExtResource("10_hapfj")]
 offset_left = -329.0
 offset_top = -825.0
 offset_right = -136.0
 offset_bottom = -735.0
 text = "TNT can also destroy ropes and wooden objects"
 
-[node name="PushableBlock2" parent="." index="28" unique_id=1365776779 instance=ExtResource("7_g141h")]
+[node name="PushableBlock2" parent="." index="24" unique_id=1365776779 instance=ExtResource("7_g141h")]
 position = Vector2(-256, -544)
 substance = 1
 
-[node name="PushableBlock3" parent="." index="29" unique_id=1760042992 instance=ExtResource("7_g141h")]
+[node name="PushableBlock3" parent="." index="25" unique_id=1760042992 instance=ExtResource("7_g141h")]
 position = Vector2(-320, -544)
 substance = 1
 
-[node name="PushableBlock4" parent="." index="30" unique_id=556145487 instance=ExtResource("7_g141h")]
+[node name="PushableBlock4" parent="." index="26" unique_id=556145487 instance=ExtResource("7_g141h")]
 position = Vector2(-288, -608)
 
-[node name="PushableBlock5" parent="." index="31" unique_id=326012743 instance=ExtResource("7_g141h")]
+[node name="PushableBlock5" parent="." index="27" unique_id=326012743 instance=ExtResource("7_g141h")]
 position = Vector2(-224, -640)

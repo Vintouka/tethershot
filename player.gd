@@ -11,6 +11,11 @@ const DROP_CLEAR_MARGIN := 6.0      # collision comes back once the player is th
 const SQUEEZE_MARGIN := 0.25        # a loose object this close to the player on one side, with a wall this close on the other, is a squeeze (px)
 const SQUEEZE_CLEARANCE := 0.3      # extra room (px) a squeezing object is shoved back beyond touching the player
 const SQUEEZE_MAX_SHOVE := 2.0      # the most (px) a squeezing object is moved in one physics step
+const SQUISH_REACH := 0.25          # how close (px) something must be to the player to count as touching it when checking for a squish
+const SQUISH_MIN_DEPTH := 0.6       # a pinned player is crushed once the two things pinning it overlap it by this much in total (px)
+const SQUISH_NEARBY := 64.0         # loose / moving objects this close (px) to the player have their speed remembered (see _track_crushers)
+const SQUISH_MEMORY_FRAMES := 6     # how many physics steps a fast fall is remembered for (the object has stopped by the time it lands)
+const SQUISH_MIN_CLOSING_SPEED := 10.0   # a moving platform must be closing in on the player at least this fast (px/s) to crush it
 
 @export var aim_dash := 6.0         # dash length in pixels
 @export var aim_gap := 6.0          # gap length in pixels
@@ -52,6 +57,14 @@ var _arms_bounce := 0.0
 @export_group("Drop Through")
 @export var drop_through_delay := 0.25   # holding down: seconds after landing on a one-way platform before dropping through it
 
+@export_group("Squish")
+## Being crushed kills: a moving platform (on a track, etc.) closing in on the player while something solid is on the other side, or a heavy loose object that has fallen fast onto a player standing on something.
+@export var squish_kills := true
+## A loose physics object (crate, platform) must have been falling at least this fast (px/s) to kill a player it lands on. The player must be pinned against the floor or another object: a fast hit on a player in mid-air does nothing.
+@export var squish_fall_speed := 350.0
+## Loose objects lighter than this never crush the player.
+@export var squish_min_mass := 2.0
+
 @export_group("Death Poof")
 @export_file("*.png") var death_poof_sheet_path := "res://image_assets/CHAR_poof-Sheet.png"   # the sprite sheet to play from
 @export var death_poof_frames := 7      # only the last this-many frames of the sheet are played
@@ -82,6 +95,7 @@ var _floor_time := 0.0              # seconds spent on the floor since the last 
 var _drop_rids: Array[RID] = []     # one-way platforms we are currently dropping through
 var _drop_airborne := false         # true once we have actually left the floor after starting a drop
 var _ride_bodies: Array[RigidBody2D] = []   # physics platforms we stand on and are not colliding with for this physics step (see _update_ride_exceptions)
+var _crusher_memory := {}           # instance id -> {pos, vel, fall, age} for loose / moving physics objects near us (see _track_crushers)
 
 func _ready():
 	add_to_group("player")
@@ -132,6 +146,7 @@ func _physics_process(delta):
 
 	_release_ride_exceptions()   # collide with the platform we stood on normally while we move (see below)
 	_update_drop_through()
+	_track_crushers(delta)       # remember how fast nearby objects are moving, before the physics step can stop them
 	_relieve_squeeze()
 
 	if not is_on_floor():
@@ -160,6 +175,7 @@ func _physics_process(delta):
 		velocity.x *= maxf(1.0 - swing_drag * delta, 0.0)
 
 	move_and_slide()
+	_check_squish()   # (before _update_ride_exceptions: the platform we stand on must still collide for this)
 	_update_ride_exceptions()
 	_update_animation(direction, delta)
 	_push_bodies(direction, delta)
@@ -236,6 +252,127 @@ func _side_contacts() -> Array[Dictionary]:
 				"depth": maxf(result.get_collision_depth(), 0.0),
 			})
 		exclude.clear()   # (a thing found for one direction can show up again for the other: that is fine)
+	return contacts
+
+
+# --- Being crushed -----------------------------------------------------------------
+
+# Remembers, for every loose or moving physics object near the player, how fast it is going. Called at the START of the
+# physics step, before the engine moves anything: a crate that falls onto the player stops dead in that very step, so by
+# the time _check_squish() runs its own velocity is already ~0 and only this memory still knows it came down fast.
+#   vel   how the object moves: a loose RigidBody2D reports its velocity; anything moved by code (a platform on a Track,
+#         which is a frozen kinematic body whose velocity the engine doesn't report) is measured from how far it moved.
+#   fall  the fastest downward speed seen in the last SQUISH_MEMORY_FRAMES steps.
+func _track_crushers(delta: float) -> void:
+	if not squish_kills:
+		_crusher_memory.clear()
+		return
+	var seen := {}
+	var me := get_rid()
+	var space := get_world_2d().direct_space_state
+	for i in PhysicsServer2D.body_get_shape_count(me):
+		var query := PhysicsShapeQueryParameters2D.new()
+		query.shape_rid = PhysicsServer2D.body_get_shape(me, i)
+		query.transform = global_transform * PhysicsServer2D.body_get_shape_transform(me, i)
+		query.margin = SQUISH_NEARBY
+		query.collision_mask = collision_mask
+		query.exclude = [me]
+		for hit in space.intersect_shape(query, 64):
+			var body := hit.collider as Node2D
+			if body == null or not (body is RigidBody2D or body is AnimatableBody2D):
+				continue
+			var id := body.get_instance_id()
+			if seen.has(id):
+				continue
+			seen[id] = true
+			var m: Dictionary = _crusher_memory.get(id, {})
+			var pos := body.global_position
+			var vel := Vector2.ZERO
+			if body is RigidBody2D and not (body as RigidBody2D).freeze:
+				vel = (body as RigidBody2D).linear_velocity
+			elif m.has("pos"):
+				vel = (pos - (m["pos"] as Vector2)) / maxf(delta, 0.0001)
+			var fall: float = m.get("fall", 0.0)
+			var age: int = m.get("age", 0)
+			if vel.y >= fall or age >= SQUISH_MEMORY_FRAMES:
+				fall = vel.y
+				age = 0
+			else:
+				age += 1
+			_crusher_memory[id] = {"pos": pos, "vel": vel, "fall": fall, "age": age}
+	for id in _crusher_memory.keys():
+		if not seen.has(id):
+			_crusher_memory.erase(id)
+
+
+# Kills the player if it is pinned between something that is crushing it and something solid on the other side.
+# A crusher is either
+#   - a platform or other body moved by code (a Track's platform) that is closing in on the player, from ANY direction,
+#     or
+#   - a heavy loose object (crate, platform) that is on top of the player and has just come down fast.
+# Either way the player must be held by something on the opposite side (the floor, a wall, another object): being
+# hit hard in mid-air, or hit by something that simply pushes the player along, is not a squish.
+func _check_squish() -> void:
+	if not squish_kills or _dead or _frozen or _crusher_memory.is_empty():
+		return
+	var contacts := _squish_contacts()
+	for crusher in contacts:
+		var body = crusher.body
+		if not is_instance_valid(body):
+			continue
+		var m: Dictionary = _crusher_memory.get(body.get_instance_id(), {})
+		if m.is_empty():
+			continue
+		var n: Vector2 = crusher.normal   # points from the crusher toward the player
+		var loose: bool = body is RigidBody2D and not (body as RigidBody2D).freeze
+		var pins := false
+		if loose:
+			pins = n.y >= 0.7 and (body as RigidBody2D).mass >= squish_min_mass and float(m["fall"]) >= squish_fall_speed
+		else:
+			pins = (m["vel"] as Vector2).dot(n) >= SQUISH_MIN_CLOSING_SPEED
+		if not pins:
+			continue
+		for other in contacts:
+			if other.rid == crusher.rid or (other.normal as Vector2).dot(n) > -0.6:
+				continue   # not on the opposite side of the player
+			# A loose crate coming down only needs to land on a player that has something under it. A platform that is
+			# driven into the player has to actually overlap it, since it doesn't stop when it touches.
+			if loose or float(crusher.depth) + float(other.depth) >= SQUISH_MIN_DEPTH:
+				die()
+				return
+
+
+# Everything touching or overlapping the player, from any side: an array of {body, rid, normal (from that thing toward
+# the player), depth (px of overlap)}. A test motion only reports the deepest thing it finds, so each one found is
+# excluded and the test repeated (see _side_contacts).
+func _squish_contacts() -> Array[Dictionary]:
+	var found := {}   # collider rid -> contact
+	for dir in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		var exclude: Array[RID] = []
+		for i in 6:
+			var params := PhysicsTestMotionParameters2D.new()
+			params.from = global_transform
+			params.motion = dir * SQUISH_REACH
+			params.margin = 0.0
+			params.recovery_as_collision = true
+			params.exclude_bodies = exclude
+			var result := PhysicsTestMotionResult2D.new()
+			if not PhysicsServer2D.body_test_motion(get_rid(), params, result):
+				break
+			var rid := result.get_collider_rid()
+			exclude.append(rid)
+			var depth := maxf(result.get_collision_depth(), 0.0)
+			if found.has(rid) and float(found[rid].depth) >= depth:
+				continue
+			found[rid] = {
+				"body": result.get_collider(),
+				"rid": rid,
+				"normal": result.get_collision_normal(),
+				"depth": depth,
+			}
+	var contacts: Array[Dictionary] = []
+	for c in found.values():
+		contacts.append(c)
 	return contacts
 
 
