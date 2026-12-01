@@ -15,9 +15,6 @@ script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.13, 0.13, 0.14, 1)
 frame_modulate = Color(0.55, 0.55, 0.55, 1)
-fill_region = null
-fill_tint = null
-fill_scale = null
 
 [sub_resource type="StyleBoxFlat" id="btn_focus"]
 draw_center = false
@@ -42,9 +39,6 @@ script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.27, 0.3, 0.37, 1)
 frame_modulate = Color(0.8, 0.88, 1, 1)
-fill_region = null
-fill_tint = null
-fill_scale = null
 
 [sub_resource type="StyleBox" id="StyleBox_fvhrp"]
 resource_local_to_scene = false
@@ -56,9 +50,6 @@ content_margin_bottom = 14.0
 script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.18, 0.18, 0.19, 1)
-fill_region = null
-fill_tint = null
-fill_scale = null
 
 [sub_resource type="StyleBox" id="StyleBox_il8ly"]
 resource_local_to_scene = false
@@ -71,9 +62,6 @@ script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.11, 0.13, 0.17, 1)
 frame_modulate = Color(0.7, 0.82, 0.98, 1)
-fill_region = null
-fill_tint = null
-fill_scale = null
 
 [sub_resource type="StyleBoxFlat" id="completed_focus"]
 draw_center = false
@@ -98,9 +86,6 @@ script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.32, 0.27, 0.15, 1)
 frame_modulate = Color(1, 0.93, 0.6, 1)
-fill_region = null
-fill_tint = null
-fill_scale = null
 
 [sub_resource type="StyleBox" id="completed_normal"]
 resource_local_to_scene = false
@@ -113,9 +98,6 @@ script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.2, 0.18, 0.14, 1)
 frame_modulate = Color(1, 0.84, 0.4, 1)
-fill_region = null
-fill_tint = null
-fill_scale = null
 
 [sub_resource type="StyleBox" id="completed_pressed"]
 resource_local_to_scene = false
@@ -128,9 +110,6 @@ script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.13, 0.1, 0.05, 1)
 frame_modulate = Color(0.92, 0.66, 0.2, 1)
-fill_region = null
-fill_tint = null
-fill_scale = null
 
 [sub_resource type="StyleBoxFlat" id="slider_fill"]
 content_margin_top = 6.0
@@ -161,9 +140,6 @@ script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.15, 0.15, 0.16, 1)
 frame_modulate = Color(0.6, 0.6, 0.6, 1)
-fill_region = null
-fill_tint = null
-fill_scale = null
 
 [sub_resource type="StyleBox" id="panel"]
 resource_local_to_scene = false
@@ -176,9 +152,7 @@ script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.37, 0.37, 0.39, 1)
 frame_modulate = Color(1, 0.88, 0.5, 1)
-fill_region = null
 fill_tint = Color(0, 0, 0, 1)
-fill_scale = null
 
 [sub_resource type="StyleBoxFlat" id="popup_hover"]
 bg_color = Color(0.3, 0.36, 0.48, 1)
@@ -198,9 +172,6 @@ script = ExtResource("2_ena0y")
 frame_texture = ExtResource("1_3ymh7")
 fill_color = Color(0.37, 0.37, 0.39, 1)
 frame_modulate = Color(1, 0.88, 0.5, 1)
-fill_region = null
-fill_tint = null
-fill_scale = null
 
 [resource]
 default_font_size = 26
