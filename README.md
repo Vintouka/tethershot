@@ -2,7 +2,7 @@
 
 A 2D puzzle-platformer about two arrows. One **cuts** ropes. The other **ties** things together. Use them to get past traps, move heavy objects, unlock the exit and reach the end of 16 levels.
 
-<!-- TODO: add the itch.io page link here -->
+https://vintouka.itch.io/tethershot?secret=7Cx36M9xwZHUcyNi5NsSzuAhTTE
 
 ---
 
