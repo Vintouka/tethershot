@@ -67,9 +67,3 @@ In menus, **W/A/S/D** move the selection just like the arrow keys.
 - **Hazards:** arrow shooters, explosive barrels (they chain-react and destroy wood and ropes), spike strips, and being crushed between something heavy and something solid. Torches do not hurt you, but they burn any rope that touches them.
 
 **Game Over** When you die, a **You Died** menu lets you retry instantly, return to level select or go to the main menu. You can also restart from the pause menu (**Esc**) at any time.
-
-**Tips**
-
-- Check the trajectory line before every important shot.
-- If a gem next to a door is dark, something it depends on is not switched on yet.
-- The first levels teach one mechanic at a time, so experiment. A mistake only costs a retry.
