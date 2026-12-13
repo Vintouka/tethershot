@@ -40,9 +40,9 @@ In menus, **W/A/S/D** move the selection just like the arrow keys.
 
 ## How to play
 
-**Goal.** Every level has one **exit**. Walk into it and press **E** to finish the level. Many exits start **locked** until you solve the puzzle, for example by shooting a target or flipping a lever. An `[E] Interact` prompt appears above your head whenever pressing **E** will do something. Levels unlock one at a time: finish a level to open the next.
+**Goal.** Every level has one **exit**. Walk into it and press **E** to finish the level. Many exits start **locked** until you solve the puzzle, for example by shooting a target or flipping a lever. An `[E] Interact` prompt appears above your head whenever you can interact with something.
 
-**Shooting.** Hold the left mouse button to draw the bow and release to shoot. A dotted line previews the arrow's path, including the drop from gravity. The farther the mouse is from your character, the faster the arrow flies, up to full speed at about 500 pixels away. Arrows stick into what they hit and move with it.
+**Shooting.** Hold the left mouse button to draw the bow and release to shoot. A dotted line previews the arrow's path, including the drop from gravity. You can reduce the arrow velocity by aiming closer to your character. Arrows stick into what they hit and move with it.
 
 **Two arrow types.** Press **Q** to switch. The HUD icon shows which one you have.
 
@@ -51,10 +51,11 @@ In menus, **W/A/S/D** move the selection just like the arrow keys.
   - The **first** rope arrow ties you to where it lands. The rope is fixed at the length it travelled. While hanging from a taut rope, press left or right to swing.
   - The **second** rope arrow frees you and ties its landing spot to the first arrow's. If either arrow sticks into a crate or platform, that object is tied to the other point and gets pulled or held by the rope.
   - Shooting the second arrow before the first one lands ties the two arrows together without tying you.
+  - Includes all the same functionalities of the cutting arrow
 
 **Ropes.** A rope limits how far apart the things it connects can get. Ropes are cut by cutting arrows, torches and explosions. A cut rope is gone for good, so shoot a new one.
 
-**Things in the levels**
+**Level Mechanisms**
 
 - **Levers:** flip by standing next to one and pressing **E**, or by shooting it. An arrow pushes a lever the way it was flying.
 - **Arrow targets:** switch on when shot. Some switch themselves off again after a short time.
@@ -65,7 +66,7 @@ In menus, **W/A/S/D** move the selection just like the arrow keys.
 - **Moving platforms:** run along a fixed track.
 - **Hazards:** arrow shooters, explosive barrels (they chain-react and destroy wood and ropes), spike strips, and being crushed between something heavy and something solid. Torches do not hurt you, but they burn any rope that touches them.
 
-**If you die.** A **You Died** menu lets you retry instantly, return to level select or go to the main menu. You can also restart from the pause menu (**Esc**) at any time.
+**Game Over** When you die, a **You Died** menu lets you retry instantly, return to level select or go to the main menu. You can also restart from the pause menu (**Esc**) at any time.
 
 **Tips**
 
