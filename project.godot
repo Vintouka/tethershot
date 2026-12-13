@@ -24,6 +24,7 @@ GameManager="*res://autoload/game_manager.gd"
 UIFocusVisibility="*res://autoload/ui_focus_visibility.gd"
 AudioManager="*res://autoload/audio_manager.gd"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
+LevelStats="*res://autoload/level_stats.gd"
 
 [display]
 

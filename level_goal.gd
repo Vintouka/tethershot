@@ -97,6 +97,10 @@ func _open() -> void:
 	_state = State.OPEN
 	_update_sprite()
 	Sfx.play(&"goal_enter", global_position)
+	# The level is won now: the run's clock stops here, not `open_delay` later when the level is cleared.
+	var level_stats := get_node_or_null("/root/LevelStats")
+	if level_stats != null:
+		level_stats.stop()
 	for body in get_tree().get_nodes_in_group(&"player"):
 		if body.has_method(&"freeze_for_goal"):
 			body.freeze_for_goal()

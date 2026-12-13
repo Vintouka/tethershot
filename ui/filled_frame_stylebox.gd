@@ -36,6 +36,12 @@ extends StyleBox
 	set(value):
 		frame_modulate = value
 		_sync_frame()
+## Size of the frame art compared to its source pixels (1 = native, 0.5 = half size: thinner corners and edges). For small
+## buttons. The content margins don't follow it; set those to fit.
+@export_range(0.25, 1.0, 0.05) var frame_scale: float = 1.0:
+	set(value):
+		frame_scale = value
+		emit_changed()
 
 @export_group("Tiled Fill")
 ## A picture repeated over the whole inside (on top of `fill_color`, under the frame). Empty = just the flat colour.
@@ -78,7 +84,14 @@ func _draw(to_canvas_item: RID, rect: Rect2) -> void:
 	if fill_texture != null:
 		_draw_tiles(to_canvas_item, rect)
 	if frame_texture != null:
-		_frame.draw(to_canvas_item, rect)
+		if is_equal_approx(frame_scale, 1.0):
+			_frame.draw(to_canvas_item, rect)
+		else:
+			# Draw into a rect `frame_scale` times bigger and shrink it back, so the corners shrink with it.
+			RenderingServer.canvas_item_add_set_transform(to_canvas_item,
+					Transform2D().scaled(Vector2(frame_scale, frame_scale)))
+			_frame.draw(to_canvas_item, Rect2(rect.position / frame_scale, rect.size / frame_scale))
+			RenderingServer.canvas_item_add_set_transform(to_canvas_item, Transform2D.IDENTITY)
 
 
 # Repeats the chosen part of the fill texture over the rect, starting at its top-left corner. (A texture's own

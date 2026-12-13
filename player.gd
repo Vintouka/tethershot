@@ -567,6 +567,9 @@ func _shoot():
 	var arrow := _current_arrow_scene().instantiate() as Arrow
 	get_tree().current_scene.add_child(arrow)
 	arrow.launch(_arrow_origin(), _aim_direction() * _current_arrow_speed(), self)
+	var level_stats := get_node_or_null("/root/LevelStats")   # the level's stats count every arrow the player shoots
+	if level_stats != null:
+		level_stats.record_arrow_shot(_use_rope_arrows)
 	if _use_rope_arrows:
 		if _has_tether():
 			# 2nd rope arrow: let go of the 1st arrow right now. A visual rope runs from the
@@ -931,6 +934,12 @@ func _play_death_poof() -> void:
 # over from the first one. Arrows can no longer be picked up.
 func arrow_removed(arrow: Arrow) -> void:
 	if arrow == _anchor_arrow:
+		if _has_tether():
+			# The tether goes away without Rope.snap() being called (release_tether just frees it), but losing the arrow
+			# that holds it is a cut rope all the same. (A tether that was already cut is not _has_tether(): counted once.)
+			var level_stats := get_node_or_null("/root/LevelStats")
+			if level_stats != null:
+				level_stats.record_rope_cut()
 		release_tether()   # frees the rope to the player (if it still exists) and forgets the arrow
 
 

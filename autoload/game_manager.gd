@@ -126,17 +126,18 @@ func restart_level() -> void:
 	get_tree().reload_current_scene()
 
 
-## Called by BaseLevel when the player reaches the goal. Records the clear and shows the
-## "Level Complete" overlay (Next Level / Retry / Level Select / Main Menu).
+## Called by BaseLevel when the player reaches the goal. Records the clear (and how the run went) in SaveData and
+## shows the "Level Complete" overlay (Next Level / Retry / Level Select / Main Menu) with the run's stats beside it.
 func on_level_completed() -> void:
 	var level := get_current_level_number()
+	var stats := _stop_level_stats()
 	if level > 0:
 		# SaveData is an autoload too; looked up by path so this file compiles
 		# even before the editor has registered the autoload.
-		get_node("/root/SaveData").mark_completed(level)
+		get_node("/root/SaveData").mark_completed(level, stats)
 		last_started_level = level
 		if _level_end_menu != null:
-			_level_end_menu.show_completed(level)
+			_level_end_menu.show_completed(level, stats)
 		else:
 			go_to_level_select()
 	else:
@@ -150,10 +151,20 @@ func on_level_completed() -> void:
 func fail_level(title: String = "You Died") -> void:
 	if is_level_end_menu_open():
 		return  # already showing an outcome; ignore repeat triggers (e.g. dying twice in a frame)
+	_stop_level_stats()
 	if _level_end_menu != null:
 		_level_end_menu.show_failed(title)
 	else:
 		restart_level()
+
+
+## Stops the level's clock and counters (LevelStats) and returns the run's numbers, or {} if there is no LevelStats.
+func _stop_level_stats() -> Dictionary:
+	var level_stats := get_node_or_null("/root/LevelStats")
+	if level_stats == null:
+		return {}
+	level_stats.stop()
+	return level_stats.get_stats()
 
 
 func _change_scene(path: String) -> void:

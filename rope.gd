@@ -310,8 +310,21 @@ func snap(split_point = null) -> void:
 	if not Engine.is_editor_hint():
 		Sfx.play(&"rope_cut", _cut_sound_position(split_point))
 		_spawn_remnants(split_point)
+		_count_cut()
 	snapped.emit()
 	queue_free()
+
+
+# Every rope that is really cut (an arrow, a torch, an explosion, a moving platform, a destroyed anchor...) comes through
+# snap() exactly once (_dead guards it), so this is where the level's "ropes cut" stat is counted. A rope that is merely
+# removed - a rope arrow erased for flying out of the level, the player's tether being replaced by the next rope
+# arrow - is freed without snapping and so is not counted.
+func _count_cut() -> void:
+	if not is_inside_tree():
+		return
+	var level_stats := get_node_or_null("/root/LevelStats")
+	if level_stats != null:
+		level_stats.record_rope_cut()
 
 
 # Where the cut is heard from: the cut point if there is one, else where the rope is tied (the Rope node itself sits at the origin)

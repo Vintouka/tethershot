@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/level_end_menu.gd" id="1_script"]
 [ext_resource type="Theme" path="res://ui/menu_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://ui/level_stats_view.gd" id="3_stats"]
 
 [node name="LevelEndMenu" type="CanvasLayer"]
 process_mode = 3
@@ -79,3 +80,31 @@ custom_minimum_size = Vector2(360, 64)
 layout_mode = 2
 theme_type_variation = &"BigButton"
 text = "Main Menu"
+
+[node name="StatsPanel" type="PanelContainer" parent="UI"]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_top = -80.0
+offset_right = -290.0
+offset_bottom = 80.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="Margin" type="MarginContainer" parent="UI/StatsPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 20
+
+[node name="StatsView" type="VBoxContainer" parent="UI/StatsPanel/Margin"]
+layout_mode = 2
+script = ExtResource("3_stats")
+label_font_size = 20
+value_font_size = 20
