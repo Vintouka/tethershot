@@ -19,6 +19,10 @@ signal snapped
 
 ## How far (px) a corner may sit from the straight path of the rope, with nothing blocking that path, before the rope lets go of it.
 const UNWRAP_DISTANCE := 3.0
+## How far (px) a tucked arrow tie point stays short of the surface it would otherwise be inside (see _tuck_anchor).
+const TUCK_MARGIN := 2.0
+## How fast (px/s) a tucked tie point slides back out once there is room. Going in is instant.
+const UNTUCK_SPEED := 120.0
 
 @export_group("Ends")
 ## What end A is tied to. Tip: add a Marker2D where you want the rope to attach.
@@ -107,6 +111,7 @@ const UNWRAP_DISTANCE := 3.0
 var _end_a := End.new()
 var _end_b := End.new()
 var _length := 0.0
+var _give := 0.0            # extra length lent while a tucked arrow tie point would otherwise stretch the rope
 var _started := false
 var _taut := false
 var _was_pulling := false   # true if the rope pulled on something last frame (see _wake_rigid_ends)
@@ -281,10 +286,16 @@ func lock_in(slack := 0.0) -> void:
 			and _end_a.setup(node_a, offset_a) and _end_b.setup(node_b, offset_b)):
 		queue_free()
 		return
+	# The arrow has only just landed: tuck its tie point now, so the length is measured from where it will really be
+	_tuck_anchor(node_a, 0.0)
+	_tuck_anchor(node_b, 0.0)
+	_end_a.setup(node_a, offset_a)
+	_end_b.setup(node_b, offset_b)
 	if wrap_terrain:
 		_update_wraps(8)   # settle any corner at the landing spot
 	_started = true
-	_length = _path_length(_chain()) + slack
+	# (+ how far either end is tucked, so the rope is still long enough when the tie point slides back out)
+	_length = _path_length(_chain()) + slack + _tuck_distance(node_a) + _tuck_distance(node_b)
 	_stretch_time = 0.0
 	_sim_pos = PackedVector2Array()   # rebuild the rope's look from the mapped-out path
 	trailing = false
@@ -393,6 +404,12 @@ func _physics_process(delta: float) -> void:
 
 
 func _solve(delta: float) -> void:
+	# Before reading the ends: move an arrow's tie point out of any terrain it is buried in
+	if is_instance_valid(node_a):
+		_tuck_anchor(node_a, delta)
+	if is_instance_valid(node_b):
+		_tuck_anchor(node_b, delta)
+
 	# (is_instance_valid first: passing an already-freed node to setup() would be a script error)
 	var ok := is_instance_valid(node_a) and _end_a.setup(node_a, offset_a)
 	ok = is_instance_valid(node_b) and _end_b.setup(node_b, offset_b) and ok
@@ -431,7 +448,8 @@ func _solve(delta: float) -> void:
 		_started = true
 		_length = length if length > 0.0 else total + auto_length_slack
 
-	var excess := total - _length
+	_give = _tuck_give(a, chain[1]) + _tuck_give(b, chain[chain.size() - 2])
+	var excess := total - _length - _give
 	_taut = excess >= -0.5
 
 	if excess <= 0.0:
@@ -463,7 +481,7 @@ func _solve(delta: float) -> void:
 
 	# Stretch the rope is STILL under after being given every chance to pull things back
 	chain = _chain()
-	var remaining := maxf(_path_length(chain) - _length, 0.0)
+	var remaining := maxf(_path_length(chain) - _length - _give, 0.0)
 
 	# --- Snapping: a moving fixed object (platform on a track, etc.) dragging an end, or a physics body (platform,
 	#     crate...) pushing into the rope and shoving a corner of it out of line, can break the rope. Players and
@@ -494,6 +512,66 @@ func _solve(delta: float) -> void:
 	var impulse := maxf((rate + bias) / maxf(resp, 0.0001), 0.0)               # only ever pulls the ends in
 	a.pull(n_a, impulse)
 	b.pull(n_b, impulse)
+
+
+# ---------------------------------------------------------------------------
+# Arrow tie points
+# ---------------------------------------------------------------------------
+
+# A rope ties to the middle of an arrow's shaft. When the thing a stuck arrow is in gets pressed against a wall or floor,
+# that middle ends up inside the terrain and the rope glitches. So the tie point slides along the shaft toward the tip
+# (into the object the arrow is stuck in) until it is in the open, and slides back out when there is room again.
+# `delta` <= 0 moves it straight to where it belongs.
+func _tuck_anchor(node: Node2D, delta: float) -> void:
+	var arrow := node.get_parent() as Arrow
+	if arrow == null or node != arrow.rope_anchor or arrow.is_physics_processing():
+		return   # not an arrow, or it is still flying
+	var home := arrow.to_global(arrow.anchor_home)
+	var tip := arrow.global_position
+	var full := tip.distance_to(home)
+	if full < 0.01:
+		return
+	var dir := (home - tip) / full   # from the tip toward the tail
+
+	var host := End._find_body(arrow)
+	_exclude.clear()
+	var start := tip
+	if host != null:
+		_exclude.append(host.get_rid())   # the object the arrow is in never counts
+	else:
+		# Stuck straight into the level (tiles): the tip is inside it, so look from just outside the surface
+		start = tip + dir * minf(arrow.stick_depth + 0.5, full)
+
+	var reach := full
+	if host != null and _point_in_terrain(tip):
+		reach = 0.0   # pressed in so far that even the tip is buried
+	else:
+		var hit := _cast_ray(start, home + dir * TUCK_MARGIN)
+		if not hit.is_empty():
+			reach = clampf(tip.distance_to(hit.position) - TUCK_MARGIN, 0.0, full)
+
+	var current := arrow.rope_anchor.position.length() / maxf(arrow.anchor_home.length(), 0.001) * full
+	if delta > 0.0 and reach > current:
+		reach = move_toward(current, reach, UNTUCK_SPEED * delta)
+	arrow.rope_anchor.position = arrow.anchor_home * (reach / full)
+
+
+# How far (px) an arrow's tie point is currently tucked from the middle of its shaft (0 for anything else)
+func _tuck_distance(node: Node2D) -> float:
+	var arrow := node.get_parent() as Arrow
+	if arrow == null or node != arrow.rope_anchor:
+		return 0.0
+	return node.position.distance_to(arrow.anchor_home)
+
+
+# Extra length to lend an end: how much longer the rope's path is because the tie point is tucked. When tucking makes the
+# path shorter this is 0 and the rope is simply a little slack.
+func _tuck_give(end: End, next: Vector2) -> float:
+	var arrow := end.node.get_parent() as Arrow
+	if arrow == null or end.node != arrow.rope_anchor or _tuck_distance(end.node) < 0.01:
+		return 0.0
+	var home := arrow.to_global(arrow.anchor_home) + (end.point - end.node.to_global(end.offset))
+	return maxf(end.point.distance_to(next) - home.distance_to(next), 0.0)
 
 
 func _chain() -> PackedVector2Array:
@@ -965,15 +1043,16 @@ func _update_visual(delta: float) -> void:
 		return
 
 	var total := _path_length(chain)
-	if _sim_pos.size() < 2 or _piv_pos.size() != _sim_corner_count or absf(_length - _sim_length) > 1.0:
+	var rope_len := _length + _give
+	if _sim_pos.size() < 2 or _piv_pos.size() != _sim_corner_count or absf(rope_len - _sim_length) > 1.0:
 		_rebuild_sim(chain, total)
 
 	# How tight the rope is: 1 = straight (follows the rope path exactly), 0 = fully simulated.
 	# Blending between the two avoids a pop when the rope goes taut.
-	var slack := _length - total
+	var slack := rope_len - total
 	var tight := 1.0
 	if slack > 0.0:
-		tight = 1.0 - clampf(slack / maxf(_length * 0.05, 6.0), 0.0, 1.0)
+		tight = 1.0 - clampf(slack / maxf(rope_len * 0.05, 6.0), 0.0, 1.0)
 		tight = tight * tight * (3.0 - 2.0 * tight)
 
 	if tight < 1.0:
@@ -1047,7 +1126,7 @@ func _sim_pin_to(chain: PackedVector2Array) -> void:
 #  - The blend also scales the piece's velocity down. Otherwise gravity keeps building up
 #    speed that the blend then yanks back, which makes the rope oscillate.
 func _sim_blend_shape(chain: PackedVector2Array, tight: float, total: float) -> void:
-	var slack := maxf(_length - total, 0.0)
+	var slack := maxf(_length + _give - total, 0.0)
 	for s in chain.size() - 1:
 		var p0 := _sim_pins[s]
 		var p1 := _sim_pins[s + 1]
@@ -1157,14 +1236,15 @@ func _lift_out(p: Vector2) -> Vector2:
 
 func _rebuild_sim(chain: PackedVector2Array, total: float) -> void:
 	_sim_corner_count = _piv_pos.size()
-	_sim_length = _length
+	var full_length := _length + _give
+	_sim_length = full_length
 
 	# Start from the old rope's shape if there was one, otherwise a natural hanging curve
-	var source := _sim_pos if _sim_pos.size() >= 2 else _build_points(chain, _length)
+	var source := _sim_pos if _sim_pos.size() >= 2 else _build_points(chain, full_length)
 	source = source.duplicate()
 
-	var spacing := maxf(piece_length, _length / 100.0)
-	var length_scale := _length / maxf(total, 0.001)
+	var spacing := maxf(piece_length, full_length / 100.0)
+	var length_scale := full_length / maxf(total, 0.001)
 
 	_sim_pins = PackedInt32Array([0])
 	var rest_lengths := PackedFloat32Array()

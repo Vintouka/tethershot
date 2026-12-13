@@ -117,6 +117,8 @@ func _ensure_bus(bus_name: StringName) -> int:
 
 
 func apply_window() -> void:
+	if OS.has_feature("web"):
+		return   # the browser owns the canvas: there is no window to size or move
 	var window := get_window()
 	if window_mode == WindowModeSetting.FULLSCREEN:
 		window.mode = Window.MODE_EXCLUSIVE_FULLSCREEN

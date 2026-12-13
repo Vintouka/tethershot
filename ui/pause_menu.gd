@@ -48,7 +48,9 @@ func resume() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed(&"ui_cancel"):
+	# P pauses too: in a fullscreen browser, Esc is taken by the browser to leave fullscreen
+	var p_pressed: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_P
+	if not (p_pressed or event.is_action_pressed(&"ui_cancel")):
 		return
 	if not _game_manager.is_in_level() or _game_manager.is_level_end_menu_open():
 		return

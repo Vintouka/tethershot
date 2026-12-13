@@ -16,7 +16,10 @@ signal stuck(arrow: Arrow, target: Object)
 @export var out_of_bounds_margin := 256.0   # how far (px) past the level bounds an arrow may fly before it is destroyed
 @export var max_distance_from_launch := 6000.0   # a flying arrow that gets further than this (px) from where it was launched is destroyed (0 = no limit; also covers levels without bounds)
 
-var rope_anchor: Marker2D = null    # where ropes tie on: the middle of the arrow's shaft
+var rope_anchor: Marker2D = null    # where ropes tie on: the middle of the arrow's shaft (see anchor_home)
+## The middle of the shaft, in the arrow's local space. A rope may slide `rope_anchor` from here toward the tip while the
+## middle of a stuck arrow is buried in terrain (see Rope._tuck_anchor), so use this for the arrow's own shape.
+var anchor_home := Vector2.ZERO
 var velocity := Vector2.ZERO
 var shooter: CollisionObject2D = null  # the shooter is ignored, so it can't hit itself
 ## Loudness of this arrow's sounds (shoot and hit) as a fraction of the normal arrow sounds (the player's arrows use 1.0).
@@ -41,6 +44,7 @@ func _ready() -> void:
 	var sprite := get_node_or_null("Sprite2D") as Sprite2D
 	if sprite != null:
 		rope_anchor.position = sprite.transform * sprite.get_rect().get_center()
+	anchor_home = rope_anchor.position
 	add_child(rope_anchor)
 
 
@@ -339,7 +343,7 @@ func _find_stuck_arrow_on_path(from: Vector2, to: Vector2) -> Arrow:
 		if other == null or other == self or other.is_queued_for_deletion() or other.is_physics_processing():
 			continue
 		var tip := other.global_position
-		var tail := tip + (other.get_rope_anchor().global_position - tip) * 2.0
+		var tail := tip + (other.to_global(other.anchor_home) - tip) * 2.0
 		var closest := Geometry2D.get_closest_points_between_segments(from, to, tip, tail)
 		if closest[0].distance_to(closest[1]) > stuck_arrow_hit_radius:
 			continue

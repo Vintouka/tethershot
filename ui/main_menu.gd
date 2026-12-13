@@ -15,6 +15,8 @@ func _ready() -> void:
 	_quit_button.pressed.connect(_on_quit_pressed)
 	_settings_menu.closed.connect(_on_settings_closed)
 	_play_button.grab_focus()
+	if OS.has_feature("web"):
+		_quit_button.hide()   # a game can't close its browser tab: quitting would just freeze it
 
 
 func _on_play_pressed() -> void:

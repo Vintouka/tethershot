@@ -29,6 +29,10 @@ var _wipe_token := 0
 
 func _ready() -> void:
 	_populate_options()
+	if OS.has_feature("web"):
+		# The web page decides how big the game is (itch.io has its own fullscreen button)
+		for row: String in ["ResolutionLabel", "ResolutionOption", "WindowModeLabel", "WindowModeOption"]:
+			($Center/Panel/Margin/Content/Options.get_node(row) as Control).hide()
 	_resolution_option.item_selected.connect(_on_resolution_selected)
 	_window_mode_option.item_selected.connect(_on_window_mode_selected)
 	_volume_slider.value_changed.connect(_on_volume_changed)
